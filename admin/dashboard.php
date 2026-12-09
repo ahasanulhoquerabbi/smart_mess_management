@@ -1,6 +1,6 @@
 <?php
 /**
- * Super Admin Dashboard
+ * Super Admin Dashboard View
  * Smart House & Mess Management System
  */
 
@@ -9,6 +9,7 @@ require_once __DIR__ . '/../config/config.php';
 use App\Helpers\AuthHelper;
 use App\Helpers\Database;
 use App\Helpers\FormatHelper;
+use App\Helpers\Security;
 
 AuthHelper::requireRole(ROLE_SUPER_ADMIN);
 
@@ -28,12 +29,14 @@ $totalDeposits = $db->query("SELECT SUM(amount) FROM deposits WHERE status = 'ac
 $totalExpenses = $db->query("SELECT SUM(amount) FROM expenses WHERE status = 'active'")->fetchColumn() ?: 0;
 $totalExtra = $db->query("SELECT SUM(total_amount) FROM extra_expenses WHERE status = 'active'")->fetchColumn() ?: 0;
 
-// All Houses Summary Table
-$stmtHouseList = $db->prepare("SELECT h.*, u.full_name as admin_name,
-    (SELECT COUNT(*) FROM users WHERE house_id = h.id AND role_id = " . ROLE_MEMBER . ") as member_count
+// All Houses Summary Table (MariaDB Compatible ANSI SQL)
+$stmtHouseList = $db->prepare("SELECT h.id, h.name, h.address, h.phone, h.email, h.contact_person, h.status, h.monthly_fee, h.subscription_status, h.subscription_expiry, h.created_at, u.full_name as admin_name,
+    COUNT(m.id) as member_count
     FROM houses h
     LEFT JOIN house_admins ha ON h.id = ha.house_id
     LEFT JOIN users u ON ha.user_id = u.id
+    LEFT JOIN users m ON (h.id = m.house_id AND m.role_id = " . ROLE_MEMBER . ")
+    GROUP BY h.id, h.name, h.address, h.phone, h.email, h.contact_person, h.status, h.monthly_fee, h.subscription_status, h.subscription_expiry, h.created_at, u.full_name
     ORDER BY h.id DESC");
 $stmtHouseList->execute();
 $houses = $stmtHouseList->fetchAll();
@@ -46,129 +49,151 @@ require_once ROOT_PATH . '/includes/sidebar.php';
     <?php require_once ROOT_PATH . '/includes/navbar.php'; ?>
 
     <div class="container-fluid p-4">
+        <!-- Overview Banner -->
         <div class="d-flex align-items-center justify-content-between mb-4">
             <div>
-                <h3 class="fw-bold mb-1"><i class="fas fa-crown text-warning me-2"></i>সুপার এডমিন ওভারভিউ</h3>
-                <p class="text-muted small mb-0">সকল মেস ও সিস্টেমের সার্বিক পরিসংখ্যান</p>
+                <h3 class="fw-bold mb-1"><i class="fas fa-chart-pie text-primary me-2"></i>সিস্টেম ওভারভিউ ও পরিসংখ্যান</h3>
+                <p class="text-muted small mb-0">সকল মেসের সামগ্রিক অ্যাক্টিভিটি ও ডাটা সামারি</p>
             </div>
-            <a href="houses.php" class="btn btn-primary"><i class="fas fa-plus-circle me-1"></i> নতুন হাউস যুক্ত করুন</a>
+            <a href="houses.php" class="btn btn-primary shadow-sm"><i class="fas fa-plus-circle me-1"></i> নতুন মেস তৈরি করুন</a>
         </div>
 
-        <!-- Stat Cards Grid -->
+        <!-- 4 Key Stat Cards -->
         <div class="row g-3 mb-4">
-            <div class="col-md-3 col-sm-6">
-                <div class="stat-card p-3">
+            <div class="col-md-3">
+                <div class="stat-card p-3 rounded-3 shadow-sm bg-primary-soft">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
-                            <div class="text-muted small">মোট মেস / হাউস</div>
-                            <h4 class="fw-bold m-0"><?php echo FormatHelper::bnNum($totalHouses); ?> টি</h4>
-                            <small class="text-success"><?php echo FormatHelper::bnNum($activeHouses); ?> টি সক্রিয়</small>
+                            <small class="text-muted d-block fw-bold mb-1">মোট মেস (Houses)</small>
+                            <h3 class="fw-bold mb-0 text-primary"><?php echo FormatHelper::bnNum($totalHouses); ?> টি</h3>
+                            <small class="text-success"><i class="fas fa-check-circle"></i> <?php echo FormatHelper::bnNum($activeHouses); ?> টি সক্রিয়</small>
                         </div>
-                        <div class="stat-icon bg-primary-soft"><i class="fas fa-building"></i></div>
+                        <div class="stat-icon bg-primary text-white rounded-circle p-3">
+                            <i class="fas fa-building fa-2x"></i>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="col-md-3 col-sm-6">
-                <div class="stat-card p-3">
+            <div class="col-md-3">
+                <div class="stat-card p-3 rounded-3 shadow-sm bg-info-soft">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
-                            <div class="text-muted small">হাউস এডমিন ও ম্যানেজার</div>
-                            <h4 class="fw-bold m-0"><?php echo FormatHelper::bnNum($totalAdmins + $totalManagers); ?> জন</h4>
-                            <small class="text-muted"><?php echo FormatHelper::bnNum($totalAdmins); ?> এডমিন, <?php echo FormatHelper::bnNum($totalManagers); ?> ম্যানেজার</small>
+                            <small class="text-muted d-block fw-bold mb-1">হাউস এডমিন</small>
+                            <h3 class="fw-bold mb-0 text-info"><?php echo FormatHelper::bnNum($totalAdmins); ?> জন</h3>
+                            <small class="text-muted">দায়িত্বপ্রাপ্ত এডমিন</small>
                         </div>
-                        <div class="stat-icon bg-info-soft"><i class="fas fa-user-shield"></i></div>
+                        <div class="stat-icon bg-info text-white rounded-circle p-3">
+                            <i class="fas fa-user-shield fa-2x"></i>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="col-md-3 col-sm-6">
-                <div class="stat-card p-3">
+            <div class="col-md-3">
+                <div class="stat-card p-3 rounded-3 shadow-sm bg-warning-soft">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
-                            <div class="text-muted small">মোট মেম্বার (সদস্য)</div>
-                            <h4 class="fw-bold m-0"><?php echo FormatHelper::bnNum($totalMembers); ?> জন</h4>
-                            <small class="text-success"><i class="fas fa-users"></i> মেস সদস্য</small>
+                            <small class="text-muted d-block fw-bold mb-1">মেস ম্যানেজার</small>
+                            <h3 class="fw-bold mb-0 text-warning"><?php echo FormatHelper::bnNum($totalManagers); ?> জন</h3>
+                            <small class="text-muted">চলতি ম্যানেজারসমূহ</small>
                         </div>
-                        <div class="stat-icon bg-success-soft"><i class="fas fa-users"></i></div>
+                        <div class="stat-icon bg-warning text-dark rounded-circle p-3">
+                            <i class="fas fa-user-tie fa-2x"></i>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="col-md-3 col-sm-6">
-                <div class="stat-card p-3">
+            <div class="col-md-3">
+                <div class="stat-card p-3 rounded-3 shadow-sm bg-success-soft">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
-                            <div class="text-muted small">মোট মিল সংখ্যা</div>
-                            <h4 class="fw-bold m-0"><?php echo FormatHelper::bnNum($totalMeals); ?> টি</h4>
-                            <small class="text-muted">সর্বমোট এন্ট্রি করা মিল</small>
+                            <small class="text-muted d-block fw-bold mb-1">মোট মেস সদস্য</small>
+                            <h3 class="fw-bold mb-0 text-success"><?php echo FormatHelper::bnNum($totalMembers); ?> জন</h3>
+                            <small class="text-muted">রেজিস্টার্ড মেম্বার</small>
                         </div>
-                        <div class="stat-icon bg-warning-soft"><i class="fas fa-utensils"></i></div>
+                        <div class="stat-icon bg-success text-white rounded-circle p-3">
+                            <i class="fas fa-users fa-2x"></i>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Financial Summary Grid -->
+        <!-- System Financial Overview Cards -->
         <div class="row g-3 mb-4">
-            <div class="col-md-4">
-                <div class="stat-card p-3 border-start border-success border-4">
-                    <div class="text-muted small">সর্বমোট জমার পরিমাণ</div>
-                    <h3 class="fw-bold text-success mb-0"><?php echo FormatHelper::formatTaka($totalDeposits); ?></h3>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm p-3 rounded-3 bg-white border-start border-4 border-primary">
+                    <small class="text-muted d-block fw-bold mb-1">সর্বমোট মিল খরচ</small>
+                    <h4 class="fw-bold mb-0 text-primary"><?php echo FormatHelper::formatTaka($totalExpenses); ?></h4>
+                    <small class="text-muted"><?php echo FormatHelper::bnNum($totalMeals); ?> টি মিল খাওয়া হয়েছে</small>
                 </div>
             </div>
-            <div class="col-md-4">
-                <div class="stat-card p-3 border-start border-danger border-4">
-                    <div class="text-muted small">সর্বমোট বাজার ও খরচের পরিমাণ</div>
-                    <h3 class="fw-bold text-danger mb-0"><?php echo FormatHelper::formatTaka($totalExpenses); ?></h3>
+
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm p-3 rounded-3 bg-white border-start border-4 border-success">
+                    <small class="text-muted d-block fw-bold mb-1">সর্বমোট মেম্বার জমা</small>
+                    <h4 class="fw-bold mb-0 text-success"><?php echo FormatHelper::formatTaka($totalDeposits); ?></h4>
+                    <small class="text-muted">সকল মেসের মোট জমা</small>
                 </div>
             </div>
-            <div class="col-md-4">
-                <div class="stat-card p-3 border-start border-warning border-4">
-                    <div class="text-muted small">সর্বমোট বিশেষ খরচ (Extra)</div>
-                    <h3 class="fw-bold text-warning mb-0"><?php echo FormatHelper::formatTaka($totalExtra); ?></h3>
+
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm p-3 rounded-3 bg-white border-start border-4 border-warning">
+                    <small class="text-muted d-block fw-bold mb-1">সর্বমোট বিশেষ খরচ</small>
+                    <h4 class="fw-bold mb-0 text-warning"><?php echo FormatHelper::formatTaka($totalExtra); ?></h4>
+                    <small class="text-muted">Extra Expenses Total</small>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm p-3 rounded-3 bg-white border-start border-4 border-danger">
+                    <small class="text-muted d-block fw-bold mb-1">মেস ক্যাশ স্টেটমেন্ট</small>
+                    <?php $netCashPool = $totalDeposits - ($totalExpenses + $totalExtra); ?>
+                    <h4 class="fw-bold mb-0 <?php echo $netCashPool >= 0 ? 'text-success' : 'text-danger'; ?>">
+                        <?php echo FormatHelper::formatTaka($netCashPool); ?>
+                    </h4>
+                    <small class="text-muted">মেসের নিট ক্যাশ স্থিতি</small>
                 </div>
             </div>
         </div>
 
-        <!-- Houses Table -->
+        <!-- Registered Houses Table -->
         <div class="card border-0 shadow-sm rounded-3">
-            <div class="card-header bg-white py-3">
-                <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-list me-2"></i>সকল হাউস ও মেসের তালিকা</h5>
+            <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+                <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-building me-1"></i>নিবন্ধিত মেস/হাউস তালিকা</h5>
+                <a href="houses.php" class="btn btn-sm btn-outline-primary fw-bold">সকল হাউস পরিচালনা <i class="fas fa-arrow-right ms-1"></i></a>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr>
                             <th>#</th>
-                            <th>হাউসের নাম</th>
-                            <th>ঠিকানা</th>
-                            <th>ফোন</th>
-                            <th>হাউস এডমিন</th>
-                            <th>মোট মেম্বার</th>
-                            <th>ওপেনিং ক্যাশ</th>
+                            <th>মেসের নাম</th>
+                            <th>দায়িত্বপ্রাপ্ত এডমিন</th>
+                            <th>ফোন নম্বর</th>
+                            <th>মেম্বার সংখ্যা</th>
+                            <th>মাসিক সাবস্ক্রিপশন</th>
                             <th>স্ট্যাটাস</th>
                             <th class="text-center">অ্যাকশন</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($houses)): ?>
-                            <tr>
-                                <td colspan="9" class="text-center py-4 text-muted">কোনো হাউস এখনো তৈরি করা হয়নি।</td>
-                            </tr>
+                            <tr><td colspan="8" class="text-center py-4 text-muted">কোনো নিবন্ধিত মেস পাওয়া যায়নি।</td></tr>
                         <?php else: ?>
-                            <?php foreach ($houses as $index => $h): ?>
+                            <?php foreach ($houses as $idx => $h): ?>
                                 <tr>
-                                    <td><?php echo FormatHelper::bnNum($index + 1); ?></td>
-                                    <td class="fw-bold"><?php echo htmlspecialchars($h['name']); ?></td>
-                                    <td><?php echo htmlspecialchars($h['address']); ?></td>
+                                    <td><?php echo FormatHelper::bnNum($idx + 1); ?></td>
+                                    <td class="fw-bold"><?php echo Security::sanitize($h['name']); ?></td>
+                                    <td><span class="badge bg-info text-dark"><?php echo Security::sanitize($h['admin_name'] ?: 'অনির্ধারিত'); ?></span></td>
                                     <td><?php echo FormatHelper::bnNum($h['phone']); ?></td>
-                                    <td><span class="badge bg-info text-dark"><?php echo htmlspecialchars($h['admin_name'] ?: 'নির্ধারিত হয়নি'); ?></span></td>
                                     <td><span class="badge bg-secondary"><?php echo FormatHelper::bnNum($h['member_count']); ?> জন</span></td>
-                                    <td><?php echo FormatHelper::formatTaka($h['opening_cash_balance']); ?></td>
+                                    <td><span class="badge bg-primary"><?php echo FormatHelper::formatTaka($h['monthly_fee'] ?? 0); ?>/মাস</span></td>
                                     <td><?php echo FormatHelper::statusBadge($h['status']); ?></td>
                                     <td class="text-center">
-                                        <a href="houses.php?edit=<?php echo $h['id']; ?>" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit"></i> এডিট</a>
+                                        <a href="houses.php?edit=<?php echo $h['id']; ?>" class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-edit"></i> এডিট</a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
