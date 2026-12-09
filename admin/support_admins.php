@@ -1,6 +1,6 @@
 <?php
 /**
- * Super Admin - Support Admin Management with Modal Popup Forms & Granular Permission Control
+ * Super Admin - Support Admin Management with Password Reset & Modal Popup Forms
  * Smart House & Mess Management System
  */
 
@@ -19,7 +19,7 @@ $db = Database::getInstance();
 $message = '';
 $error = '';
 
-// Handle Support Admin Create or Permission Update
+// Handle Support Admin Actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $csrfToken = $_POST['csrf_token'] ?? '';
     if (!Security::verifyCsrfToken($csrfToken)) {
@@ -27,7 +27,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     } else {
         $action = $_POST['action'];
 
-        if ($action === 'create_support_admin') {
+        if ($action === 'reset_password') {
+            $targetUserId = (int)($_POST['target_user_id'] ?? 0);
+            $newPassword = $_POST['new_password'] ?? '';
+            $confirmPassword = $_POST['confirm_password'] ?? '';
+
+            if ($targetUserId <= 0 || empty($newPassword)) {
+                $error = 'নতুন পাসওয়ার্ড প্রদান করুন।';
+            } elseif ($newPassword !== $confirmPassword) {
+                $error = 'পাসওয়ার্ড দুটি হুবহু মেলেনি।';
+            } else {
+                $hashed = Security::hashPassword($newPassword);
+                $stmtPass = $db->prepare("UPDATE users SET password = :pass WHERE id = :uid");
+                $stmtPass->execute([':pass' => $hashed, ':uid' => $targetUserId]);
+
+                ActivityLogger::log('super_admin_reset_password', 'users', null, ['target_user' => $targetUserId]);
+                $message = 'সাপোর্ট এডমিনের পাসওয়ার্ড সফলভাবে আপডেট করা হয়েছে।';
+            }
+        } elseif ($action === 'create_support_admin') {
             $fullName = trim($_POST['full_name'] ?? '');
             $mobile = trim($_POST['mobile'] ?? '');
             $email = trim($_POST['email'] ?? '');
@@ -113,7 +130,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
                 <h3 class="fw-bold mb-1"><i class="fas fa-headset text-primary me-2"></i>সাপোর্ট এডমিন ও পারমিশন কন্ট্রোল</h3>
-                <p class="text-muted small mb-0">সুপার এডমিনের সহকারী হিসেবে সাপোর্ট এডমিন নিয়োগ ও কাস্টম পারমিশন প্রদান</p>
+                <p class="text-muted small mb-0">সুপার এডমিনের সহকারী হিসেবে সাপোর্ট এডমিন নিয়োগ, পাসওয়ার্ড রিসেট ও পারমিশন প্রদান</p>
             </div>
             <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addSupportAdminModal">
                 <i class="fas fa-user-plus me-1"></i> নতুন সাপোর্ট এডমিন যুক্ত করুন
@@ -161,8 +178,11 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                     <td><?php echo FormatHelper::statusBadge($sa['status']); ?></td>
                                     <td class="text-center">
                                         <div class="d-flex justify-content-center gap-2">
+                                            <button class="btn btn-sm btn-outline-warning text-dark fw-bold" data-bs-toggle="modal" data-bs-target="#resetPassModal<?php echo $sa['id']; ?>" title="পাসওয়ার্ড পরিবর্তন করুন">
+                                                <i class="fas fa-key me-1"></i> পাসওয়ার্ড রিসেট
+                                            </button>
                                             <button class="btn btn-sm btn-outline-primary fw-bold" data-bs-toggle="modal" data-bs-target="#permModal<?php echo $sa['id']; ?>">
-                                                <i class="fas fa-shield-alt me-1"></i> পারমিশন সেট করুন
+                                                <i class="fas fa-shield-alt me-1"></i> পারমিশন সেট
                                             </button>
                                             <a href="<?php echo BASE_URL; ?>/admin/impersonate.php?action=start&user_id=<?php echo $sa['id']; ?>" class="btn btn-sm btn-success fw-bold">
                                                 <i class="fas fa-sign-in-alt me-1"></i> অটো লগইন
@@ -170,6 +190,41 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                         </div>
                                     </td>
                                 </tr>
+
+                                <!-- Reset Password Modal -->
+                                <div class="modal fade" id="resetPassModal<?php echo $sa['id']; ?>" tabindex="-1">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content">
+                                            <form action="support_admins.php" method="POST">
+                                                <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+                                                <input type="hidden" name="action" value="reset_password">
+                                                <input type="hidden" name="target_user_id" value="<?php echo $sa['id']; ?>">
+
+                                                <div class="modal-header bg-warning text-dark py-3">
+                                                    <h5 class="modal-title fw-bold fs-6"><i class="fas fa-key me-1"></i>সাপোর্ট এডমিনের পাসওয়ার্ড পরিবর্তন</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body p-3">
+                                                    <p class="mb-2"><strong>এডমিনের নাম:</strong> <?php echo Security::sanitize($sa['full_name']); ?> (<code><?php echo Security::sanitize($sa['username']); ?></code>)</p>
+
+                                                    <div class="mb-2">
+                                                        <label class="form-label fw-bold small mb-1">নতুন পাসওয়ার্ড <span class="text-danger">*</span></label>
+                                                        <input type="password" name="new_password" class="form-control form-control-sm" required placeholder="******">
+                                                    </div>
+
+                                                    <div class="mb-3">
+                                                        <label class="form-label fw-bold small mb-1">কনফার্ম নতুন পাসওয়ার্ড <span class="text-danger">*</span></label>
+                                                        <input type="password" name="confirm_password" class="form-control form-control-sm" required placeholder="******">
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer py-2">
+                                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">বাতিল</button>
+                                                    <button type="submit" class="btn btn-warning btn-sm fw-bold"><i class="fas fa-check me-1"></i> পাসওয়ার্ড সেভ করুন</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
 
                                 <!-- Permission Modal -->
                                 <div class="modal fade" id="permModal<?php echo $sa['id']; ?>" tabindex="-1">
