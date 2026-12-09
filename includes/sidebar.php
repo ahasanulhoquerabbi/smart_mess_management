@@ -58,6 +58,11 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </a>
             </li>
             <li class="nav-item">
+                <a href="<?php echo BASE_URL; ?>/admin/blood_donors.php" class="nav-link <?php echo $currentScript==='blood_donors.php'?'active':''; ?>">
+                    <i class="fas fa-hand-holding-medical"></i> <span>ব্লাড ডোনার ডিরেক্টরি</span>
+                </a>
+            </li>
+            <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/admin/reports.php" class="nav-link <?php echo $currentScript==='reports.php'?'active':''; ?>">
                     <i class="fas fa-chart-line"></i> <span>সকল রিপোর্ট</span>
                 </a>
@@ -120,6 +125,11 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </a>
             </li>
             <?php endif; ?>
+            <li class="nav-item">
+                <a href="<?php echo BASE_URL; ?>/admin/blood_donors.php" class="nav-link <?php echo $currentScript==='blood_donors.php'?'active':''; ?>">
+                    <i class="fas fa-hand-holding-medical"></i> <span>ব্লাড ডোনার ডিরেক্টরি</span>
+                </a>
+            </li>
             <?php if (AuthHelper::hasSupportPermission($userId, 'reports_view')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/admin/reports.php" class="nav-link <?php echo $currentScript==='reports.php'?'active':''; ?>">
