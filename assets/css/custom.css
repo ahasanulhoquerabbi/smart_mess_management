@@ -1,4 +1,4 @@
-/* Smart House & Mess Management System - Compact High-Density SaaS UI */
+/* Smart House & Mess Management System - Tight & Close Zero-Gap Layout */
 @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
 
 :root {
@@ -15,11 +15,11 @@
     --info-color: #06b6d4;
     --info-light: #ecfeff;
     --sidebar-width: 250px;
-    --topbar-height: 52px;
-    --card-radius: 12px;
+    --topbar-height: 50px;
+    --card-radius: 10px;
     --shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.04);
-    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
-    --shadow-lg: 0 8px 20px rgba(15, 23, 42, 0.08);
+    --shadow-md: 0 3px 10px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 6px 18px rgba(15, 23, 42, 0.08);
 }
 
 *, *::before, *::after {
@@ -36,10 +36,10 @@ html, body {
     color: #1e293b;
     min-height: 100vh;
     font-size: 0.88rem;
-    line-height: 1.45;
+    line-height: 1.4;
 }
 
-/* Sidebar Navigation */
+/* Sidebar Navigation (Strict Vertical Container) */
 #sidebar {
     width: var(--sidebar-width);
     position: fixed;
@@ -58,7 +58,7 @@ html, body {
 }
 
 #sidebar .sidebar-header {
-    padding: 14px 16px;
+    padding: 12px 16px;
     background: #0f172a;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     flex-shrink: 0;
@@ -79,7 +79,7 @@ html, body {
 }
 
 #sidebar .nav {
-    padding: 10px 8px;
+    padding: 8px;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     flex: 1 1 auto;
@@ -96,7 +96,7 @@ html, body {
 
 #sidebar .nav-link {
     color: #94a3b8;
-    padding: 8px 12px;
+    padding: 7px 10px;
     border-radius: 8px;
     display: flex;
     align-items: center;
@@ -162,19 +162,18 @@ html, body {
     margin-left: var(--sidebar-width);
     min-height: 100vh;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex;
-    flex-direction: column;
+    display: block !important;
     width: calc(100% - var(--sidebar-width));
     max-width: 100%;
     overflow-x: hidden;
 }
 
-/* Compact Top Navbar */
+/* Compact Top Navbar (No Top Gap) */
 .top-navbar {
     height: var(--topbar-height);
     background: #ffffff;
     border-bottom: 1px solid #e2e8f0;
-    padding: 0 20px;
+    padding: 0 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -182,6 +181,7 @@ html, body {
     top: 0;
     z-index: 1020;
     width: 100%;
+    margin-bottom: 0 !important;
 }
 
 /* User Avatar Circle Badge */
@@ -204,30 +204,41 @@ html, body {
     color: #ffffff !important;
 }
 
-/* Compact Container Padding (No Stretched Gaps) */
+/* Tight & Close Main Container (Removes Mark 1 & Mark 2 Gaps) */
 .container-fluid {
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
-    padding: 14px 20px !important;
+    padding: 10px 16px 16px 16px !important;
+    margin: 0 !important;
+    display: block !important;
 }
 
-/* Compact Margin Utilities Override */
+/* Override Spacing Margins to Pull Sections Close */
 .mb-4 {
-    margin-bottom: 0.85rem !important;
+    margin-bottom: 8px !important;
 }
 
 .mb-3 {
-    margin-bottom: 0.65rem !important;
+    margin-bottom: 6px !important;
+}
+
+.mb-2 {
+    margin-bottom: 4px !important;
 }
 
 .py-4 {
-    padding-top: 0.85rem !important;
-    padding-bottom: 0.85rem !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
 }
 
 .p-4 {
-    padding: 14px 20px !important;
+    padding: 10px 16px !important;
+}
+
+h3, h4, h5, h6 {
+    margin-top: 0 !important;
+    margin-bottom: 2px !important;
 }
 
 /* Compact Card Design */
@@ -239,16 +250,17 @@ html, body {
     width: 100%;
     max-width: 100%;
     word-wrap: break-word;
+    margin-bottom: 10px;
 }
 
 .card-header {
     border-bottom: 1px solid #f1f5f9;
     background: transparent;
-    padding: 10px 16px;
+    padding: 8px 14px;
 }
 
 .card-body {
-    padding: 14px 16px;
+    padding: 12px 14px;
 }
 
 /* Compact Stat Cards */
@@ -257,11 +269,10 @@ html, body {
     border-radius: var(--card-radius);
     box-shadow: var(--shadow-md);
     background: #ffffff;
-    padding: 12px 16px;
+    padding: 10px 14px;
     position: relative;
     overflow: hidden;
     width: 100%;
-    height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -273,13 +284,13 @@ html, body {
 }
 
 .stat-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.1rem;
+    font-size: 1rem;
     flex-shrink: 0;
 }
 
@@ -291,11 +302,11 @@ html, body {
 
 /* Compact Buttons */
 .btn {
-    border-radius: 8px;
+    border-radius: 6px;
     font-weight: 600;
-    padding: 6px 14px;
-    min-height: 34px;
-    font-size: 0.86rem;
+    padding: 5px 12px;
+    min-height: 32px;
+    font-size: 0.84rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -304,16 +315,16 @@ html, body {
 }
 
 .btn-sm {
-    padding: 4px 10px;
-    font-size: 0.8rem;
-    min-height: 30px;
-    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.78rem;
+    min-height: 28px;
+    border-radius: 5px;
 }
 
 .btn-primary {
     background: #2563eb;
     border: none;
-    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2);
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
     color: #ffffff;
 }
 
@@ -325,24 +336,24 @@ html, body {
 .btn-success {
     background: #10b981;
     border: none;
-    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.2);
+    box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
     color: #ffffff;
 }
 
 .btn-danger {
     background: #ef4444;
     border: none;
-    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.2);
+    box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
     color: #ffffff;
 }
 
 /* Compact Form Controls & Inputs */
 .form-control, .form-select {
-    border-radius: 8px;
+    border-radius: 6px;
     border: 1px solid #cbd5e1;
-    padding: 6px 12px;
-    font-size: 0.88rem;
-    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 0.86rem;
+    min-height: 34px;
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
@@ -357,10 +368,10 @@ html, body {
 
 /* Badges */
 .badge {
-    padding: 4px 8px;
+    padding: 3px 7px;
     font-weight: 600;
-    font-size: 0.78rem;
-    border-radius: 6px;
+    font-size: 0.75rem;
+    border-radius: 5px;
     letter-spacing: 0.1px;
     display: inline-block;
     white-space: nowrap;
@@ -387,16 +398,16 @@ html, body {
     background-color: #f8fafc;
     color: #475569;
     font-weight: 600;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.3px;
     border-bottom: 1px solid #e2e8f0;
-    padding: 8px 12px;
+    padding: 6px 10px;
 }
 
 .table td {
-    padding: 8px 12px;
-    font-size: 0.88rem;
+    padding: 6px 10px;
+    font-size: 0.86rem;
     vertical-align: middle;
     border-bottom: 1px solid #f1f5f9;
 }
@@ -423,16 +434,16 @@ html, body {
 
 .modal-header {
     border-bottom: 1px solid #f1f5f9;
-    padding: 14px 18px;
+    padding: 12px 16px;
 }
 
 .modal-body {
-    padding: 16px 18px;
+    padding: 14px 16px;
 }
 
 .modal-footer {
     border-top: 1px solid #f1f5f9;
-    padding: 10px 18px;
+    padding: 10px 16px;
 }
 
 /* Print Styling for 1 Page PDF Export */
@@ -475,10 +486,10 @@ html, body {
 /* Laptops & Tablets (Max 1199px) */
 @media (max-width: 1199.98px) {
     .container-fluid {
-        padding: 12px 16px !important;
+        padding: 8px 12px !important;
     }
     .card-body, .modal-body {
-        padding: 14px;
+        padding: 12px;
     }
 }
 
@@ -498,45 +509,45 @@ html, body {
         width: 100% !important;
     }
     .top-navbar {
-        padding: 0 14px;
+        padding: 0 12px;
     }
 }
 
 /* Small Tablets & Large Phones (Max 767.98px) */
 @media (max-width: 767.98px) {
     .top-navbar {
-        height: 48px;
+        height: 46px;
     }
     .card-header, .card-body, .modal-body, .modal-header, .modal-footer {
-        padding: 12px;
+        padding: 10px;
     }
     .stat-card {
-        padding: 10px 14px;
+        padding: 8px 12px;
     }
     .stat-icon {
-        width: 34px;
-        height: 34px;
-        font-size: 1rem;
+        width: 32px;
+        height: 32px;
+        font-size: 0.95rem;
     }
     .d-flex.justify-content-between.align-items-center {
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 6px;
     }
 }
 
 /* Small Phones (< 576px) */
 @media (max-width: 575.98px) {
     body {
-        font-size: 0.85rem;
+        font-size: 0.84rem;
     }
     .container-fluid {
-        padding: 8px 12px !important;
+        padding: 6px 10px !important;
     }
     h3 {
-        font-size: 1.15rem;
+        font-size: 1.1rem;
     }
     h5 {
-        font-size: 0.95rem;
+        font-size: 0.9rem;
     }
     .btn {
         width: 100%;
@@ -547,7 +558,7 @@ html, body {
         width: 100%;
     }
     .modal-dialog {
-        margin: 8px;
+        margin: 6px;
         max-width: 95%;
     }
     .nav-pills {
