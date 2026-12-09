@@ -19,6 +19,9 @@ $db = Database::getInstance();
 $message = '';
 $error = '';
 
+$statusFilter = $_GET['status'] ?? '';
+$searchQuery = trim($_GET['search'] ?? '');
+
 // Handle Bill Payment Collection & Validity Extension
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $csrfToken = $_POST['csrf_token'] ?? '';
@@ -40,7 +43,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             if ($houseId <= 0 || $amount <= 0) {
                 $error = 'হাউস এবং সাবস্ক্রিপশন ফি এর সঠিক পরিমাণ প্রদান করুন।';
             } else {
-                // Get current house expiry or today
                 $stmtCur = $db->prepare("SELECT subscription_expiry FROM houses WHERE id = :hid");
                 $stmtCur->execute([':hid' => $houseId]);
                 $currentExpiry = $stmtCur->fetchColumn();
@@ -48,7 +50,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $baseDate = ($currentExpiry && $currentExpiry > date('Y-m-d')) ? $currentExpiry : $paymentDate;
                 $newExpiryDate = date('Y-m-d', strtotime("+{$durationMonths} months", strtotime($baseDate)));
 
-                // Record subscription payment
                 $stmtPay = $db->prepare("INSERT INTO house_subscription_payments (house_id, amount, billing_month, payment_date, duration_months, new_expiry_date, payment_method, transaction_id, notes, recorded_by, created_at)
                                          VALUES (:hid, :amt, :mth, :pdate, :dur, :nedate, :method, :trx, :notes, :rec, NOW())");
                 $stmtPay->execute([
@@ -64,7 +65,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     ':rec' => AuthHelper::getUserId()
                 ]);
 
-                // Update house subscription status & expiry
                 $stmtUp = $db->prepare("UPDATE houses SET subscription_status = 'active', subscription_expiry = :nex, status = 'active' WHERE id = :hid");
                 $stmtUp->execute([':nex' => $newExpiryDate, ':hid' => $houseId]);
 
@@ -92,11 +92,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     }
 }
 
-// Fetch Houses with Subscription Info
-$stmtHouses = $db->query("SELECT h.*,
+// Calculate Revenue & Subscription Metrics
+$totalRevenue = (float)($db->query("SELECT SUM(amount) FROM house_subscription_payments")->fetchColumn() ?: 0);
+$activeSubCount = (int)($db->query("SELECT COUNT(*) FROM houses WHERE subscription_status = 'active' AND (subscription_expiry IS NULL OR subscription_expiry >= CURDATE())")->fetchColumn() ?: 0);
+$expiredSubCount = (int)($db->query("SELECT COUNT(*) FROM houses WHERE subscription_status = 'suspended' OR (subscription_expiry IS NOT NULL AND subscription_expiry < CURDATE())")->fetchColumn() ?: 0);
+$currentMonthStr = date('Y-m');
+$thisMonthRevenue = (float)($db->query("SELECT SUM(amount) FROM house_subscription_payments WHERE billing_month = '$currentMonthStr'")->fetchColumn() ?: 0);
+
+// Build Query with Filters
+$query = "SELECT h.*,
     (SELECT SUM(amount) FROM house_subscription_payments WHERE house_id = h.id) as total_paid_revenue,
     (SELECT COUNT(*) FROM users WHERE house_id = h.id) as total_users
-    FROM houses h ORDER BY h.id DESC");
+    FROM houses h WHERE 1=1";
+
+$params = [];
+if (!empty($searchQuery)) {
+    $query .= " AND (h.name LIKE :sq OR h.phone LIKE :sq OR h.contact_person LIKE :sq)";
+    $params[':sq'] = "%$searchQuery%";
+}
+
+if ($statusFilter === 'active') {
+    $query .= " AND h.subscription_status = 'active' AND (h.subscription_expiry IS NULL OR h.subscription_expiry >= CURDATE())";
+} elseif ($statusFilter === 'expired') {
+    $query .= " AND (h.subscription_status = 'suspended' OR (h.subscription_expiry IS NOT NULL AND h.subscription_expiry < CURDATE()))";
+}
+
+$query .= " ORDER BY h.id DESC";
+$stmtHouses = $db->prepare($query);
+$stmtHouses->execute($params);
 $houses = $stmtHouses->fetchAll();
 
 // Fetch Subscription Payments History
@@ -117,11 +140,13 @@ require_once ROOT_PATH . '/includes/sidebar.php';
     <?php require_once ROOT_PATH . '/includes/navbar.php'; ?>
 
     <div class="container-fluid p-4">
+        <!-- Page Title & Header -->
         <div class="d-flex align-items-center justify-content-between mb-4">
             <div>
-                <h3 class="fw-bold mb-1"><i class="fas fa-crown text-warning me-2"></i>সাবস্ক্রিপশন & মাসিক বিলিং প্যানেল</h3>
-                <p class="text-muted small mb-0">সকল মেস/হাউসের মাসিক চার্জ, বিলিং সংগ্রহ ও সার্ভিস মেয়াদ নিয়ন্ত্রণ</p>
+                <h3 class="fw-bold mb-1"><i class="fas fa-crown text-warning me-2"></i>সাবস্ক্রিপশন & মাসিক বিলিং ড্যাশবোর্ড</h3>
+                <p class="text-muted small mb-0">সকল মেস/হাউসের সচল সাবস্ক্রিপশন, বিলিং হিস্ট্রি ও মাসিক আয় সম্বলিত কমার্শিয়াল প্যানেল</p>
             </div>
+            <a href="houses.php" class="btn btn-primary shadow-sm"><i class="fas fa-plus-circle me-1"></i> নতুন মেস রেজিস্ট্রেশন</a>
         </div>
 
         <?php if ($message): ?>
@@ -131,11 +156,101 @@ require_once ROOT_PATH . '/includes/sidebar.php';
             <div class="alert alert-danger alert-dismissible fade show"><i class="fas fa-times-circle me-1"></i> <?php echo $error; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
         <?php endif; ?>
 
-        <!-- House Subscriptions List -->
+        <!-- 4 Rich Subscription Metric Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card p-3 rounded-3 shadow-sm bg-primary-soft">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <small class="text-muted d-block fw-bold mb-1">মোট সাবস্ক্রিপশন আয়</small>
+                            <h3 class="fw-bold mb-0 text-primary"><?php echo FormatHelper::formatTaka($totalRevenue); ?></h3>
+                            <small class="text-muted">সর্বমোট সংগৃহীত বিল</small>
+                        </div>
+                        <div class="stat-icon bg-primary text-white rounded-circle p-3">
+                            <i class="fas fa-hand-holding-usd fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="stat-card p-3 rounded-3 shadow-sm bg-success-soft">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <small class="text-muted d-block fw-bold mb-1">সক্রিয় সাবস্ক্রিপশন</small>
+                            <h3 class="fw-bold mb-0 text-success"><?php echo FormatHelper::bnNum($activeSubCount); ?> টি</h3>
+                            <small class="text-success"><i class="fas fa-check-circle"></i> রানিং পেয়িং মেস</small>
+                        </div>
+                        <div class="stat-icon bg-success text-white rounded-circle p-3">
+                            <i class="fas fa-building-circle-check fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="stat-card p-3 rounded-3 shadow-sm bg-danger-soft">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <small class="text-muted d-block fw-bold mb-1">মেয়াদউত্তীর্ণ / বকেয়া মেস</small>
+                            <h3 class="fw-bold mb-0 text-danger"><?php echo FormatHelper::bnNum($expiredSubCount); ?> টি</h3>
+                            <small class="text-danger"><i class="fas fa-exclamation-circle"></i> বিল পরিশোধ বাকি</small>
+                        </div>
+                        <div class="stat-icon bg-danger text-white rounded-circle p-3">
+                            <i class="fas fa-clock fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="stat-card p-3 rounded-3 shadow-sm bg-warning-soft">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <small class="text-muted d-block fw-bold mb-1">চলতি মাসের বিল আদায়</small>
+                            <h3 class="fw-bold mb-0 text-warning"><?php echo FormatHelper::formatTaka($thisMonthRevenue); ?></h3>
+                            <small class="text-muted">মাস: <?php echo date('F Y'); ?></small>
+                        </div>
+                        <div class="stat-icon bg-warning text-dark rounded-circle p-3">
+                            <i class="fas fa-calendar-check fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter & Search Control Bar -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4">
+            <div class="card-body py-3">
+                <form action="subscriptions.php" method="GET" class="row g-3 align-items-center">
+                    <div class="col-md-5">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                            <input type="text" name="search" class="form-control border-start-0" value="<?php echo Security::sanitize($searchQuery); ?>" placeholder="মেসের নাম বা ফোন নম্বর দিয়ে অনুসন্ধান করুন...">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <select name="status" class="form-select" onchange="this.form.submit()">
+                            <option value="">-- সকল ফিল্টার (All Subscriptions) --</option>
+                            <option value="active" <?php echo $statusFilter === 'active' ? 'selected' : ''; ?>>সক্রিয় সাবস্ক্রিপশন (Active Only)</option>
+                            <option value="expired" <?php echo $statusFilter === 'expired' ? 'selected' : ''; ?>>মেয়াদউত্তীর্ণ ও বকেয়া মেস (Expired/Suspended)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1"><i class="fas fa-filter me-1"></i> ফিল্টার</button>
+                        <?php if (!empty($searchQuery) || !empty($statusFilter)): ?>
+                            <a href="subscriptions.php" class="btn btn-outline-secondary">রিসেট</a>
+                        <?php endif; ?>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- House Subscriptions Table -->
         <div class="card border-0 shadow-sm rounded-3 mb-4">
             <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
-                <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-building me-1"></i>মেস/হাউস সাবস্ক্রিপশন অবস্থা</h5>
-                <span class="badge bg-primary fs-6">মোট মেস: <?php echo FormatHelper::bnNum(count($houses)); ?> টি</span>
+                <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-building me-1"></i>মেস/হাউস সাবস্ক্রিপশন ও বিলিং তালিকা</h5>
+                <span class="badge bg-primary fs-6">মোট প্রদর্শিত মেস: <?php echo FormatHelper::bnNum(count($houses)); ?> টি</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -143,7 +258,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                         <tr>
                             <th>#</th>
                             <th>মেসের নাম</th>
-                            <th>কন্টাক্ট পারসন</th>
+                            <th>কন্টাক্ট বিবরণ</th>
                             <th>ইউজার সংখ্যা</th>
                             <th>মাসিক সাবস্ক্রিপশন ফি</th>
                             <th>মেয়াদ শেষের তারিখ</th>
@@ -154,7 +269,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                     </thead>
                     <tbody>
                         <?php if (empty($houses)): ?>
-                            <tr><td colspan="9" class="text-center py-4 text-muted">কোনো হাউস রেজিস্ট্রেশন পাওয়া যায়নি।</td></tr>
+                            <tr><td colspan="9" class="text-center py-4 text-muted">কোনো মেস পাওয়া যায়নি।</td></tr>
                         <?php else: ?>
                             <?php foreach ($houses as $idx => $h): ?>
                                 <?php
@@ -164,7 +279,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                     <td><?php echo FormatHelper::bnNum($idx + 1); ?></td>
                                     <td class="fw-bold"><?php echo Security::sanitize($h['name']); ?></td>
                                     <td>
-                                        <div><?php echo Security::sanitize($h['contact_person'] ?: '-'); ?></div>
+                                        <div><?php echo Security::sanitize($h['contact_person'] ?: 'অনির্ধারিত'); ?></div>
                                         <small class="text-muted"><?php echo FormatHelper::bnNum($h['phone'] ?: ''); ?></small>
                                     </td>
                                     <td><span class="badge bg-secondary"><?php echo FormatHelper::bnNum($h['total_users']); ?> জন</span></td>
