@@ -51,10 +51,47 @@ class Database {
     }
 
     /**
-     * Auto Sync Live Database Tables Schema
+     * Auto Sync Live Database Tables Schema (Failsafe for Missing Tables)
      */
     private static function autoSyncSchema(PDO $pdo): void {
         try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `month_locks` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `house_id` INT NOT NULL,
+                `accounting_month` VARCHAR(7) NOT NULL,
+                `is_locked` TINYINT(1) NOT NULL DEFAULT 1,
+                `total_meal_count` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                `total_bazar_cost` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                `meal_rate` DECIMAL(10,4) NOT NULL DEFAULT 0.0000,
+                `total_deposits` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                `total_extra_cost` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                `locked_by` INT NOT NULL,
+                `locked_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY `house_month` (`house_id`, `accounting_month`),
+                FOREIGN KEY (`house_id`) REFERENCES `houses`(`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `monthly_final_balances` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `house_id` INT NOT NULL,
+                `user_id` INT NOT NULL,
+                `accounting_month` VARCHAR(7) NOT NULL,
+                `total_meals` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                `meal_cost` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                `extra_cost_share` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                `total_cost` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                `total_deposit` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                `previous_balance` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                `final_balance` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                `status` ENUM('due', 'refund', 'zero') NOT NULL DEFAULT 'zero',
+                `is_settled` TINYINT(1) NOT NULL DEFAULT 0,
+                `settled_at` DATETIME NULL,
+                `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY `user_month_balance` (`house_id`, `user_id`, `accounting_month`),
+                FOREIGN KEY (`house_id`) REFERENCES `houses`(`id`) ON DELETE CASCADE,
+                FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+
             $pdo->exec("CREATE TABLE IF NOT EXISTS `notices` (
                 `id` INT AUTO_INCREMENT PRIMARY KEY,
                 `house_id` INT NOT NULL,
