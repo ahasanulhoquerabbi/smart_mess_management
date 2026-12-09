@@ -11,15 +11,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 🚚 Get latest code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: 📂 Sync files via FTP to htdocs
-        uses: SamKirsch/ftp-deploy-action@v4.3.4
+      - name: 📂 Sync files via FTP to messtest.xo.je/htdocs
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ftpupload.net
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          server-dir: /htdocs/
+          server-dir: /messtest.xo.je/htdocs/
           protocol: ftp
           port: 21
+          timeout: 60000
           dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            config/database.php
+            uploads/**
+            backups/**
