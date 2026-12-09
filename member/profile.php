@@ -1,0 +1,275 @@
+<?php
+/**
+ * User Profile & Blood Donor Information
+ * Smart House & Mess Management System
+ */
+
+require_once __DIR__ . '/../config/config.php';
+
+use App\Helpers\AuthHelper;
+use App\Helpers\Database;
+use App\Helpers\FormatHelper;
+use App\Helpers\Security;
+use App\Helpers\ActivityLogger;
+
+AuthHelper::requireLogin();
+
+$pageTitle = "আমার প্রোফাইল & ব্লাড ডোনার কার্ড";
+$db = Database::getInstance();
+$userId = AuthHelper::getUserId();
+
+$message = '';
+$error = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $csrfToken = $_POST['csrf_token'] ?? '';
+    if (!Security::verifyCsrfToken($csrfToken)) {
+        $error = 'নিরাপত্তা টোকেন অকার্যকর।';
+    } else {
+        $actionType = $_POST['action_type'] ?? 'profile_update';
+
+        if ($actionType === 'profile_update') {
+            $fullName = trim($_POST['full_name'] ?? '');
+            $mobile = trim($_POST['mobile'] ?? '');
+            $email = trim($_POST['email'] ?? '');
+            $bloodGroup = trim($_POST['blood_group'] ?? '');
+            $lastDonationDate = $_POST['last_donation_date'] ?: null;
+            $emergencyContact = trim($_POST['emergency_contact'] ?? '');
+
+            if (empty($fullName) || empty($mobile)) {
+                $error = 'নাম ও মোবাইল নম্বর প্রদান করুন।';
+            } else {
+                // Profile Image Upload
+                $profileImageName = null;
+                if (isset($_FILES['profile_image']) && $_FILES['profile_image']['error'] === UPLOAD_ERR_OK) {
+                    $profileImageName = Security::uploadFile($_FILES['profile_image'], ROOT_PATH . '/uploads');
+                }
+
+                $sql = "UPDATE users SET full_name = :name, mobile = :mobile, email = :email, blood_group = :bg, last_donation_date = :ldate, emergency_contact = :em";
+                $params = [
+                    ':name' => $fullName,
+                    ':mobile' => $mobile,
+                    ':email' => $email,
+                    ':bg' => $bloodGroup,
+                    ':ldate' => $lastDonationDate,
+                    ':em' => $emergencyContact,
+                    ':uid' => $userId
+                ];
+
+                if ($profileImageName) {
+                    $sql .= ", profile_image = :img";
+                    $params[':img'] = $profileImageName;
+                }
+
+                $sql .= " WHERE id = :uid";
+                $stmt = $db->prepare($sql);
+                $stmt->execute($params);
+
+                // Update session full name
+                $_SESSION['user_fullname'] = $fullName;
+
+                ActivityLogger::log('profile_update', 'users', null, ['user_id' => $userId]);
+                $message = 'প্রোফাইল ও রক্তদানের তথ্য সফলভাবে আপডেট করা হয়েছে।';
+            }
+        } elseif ($actionType === 'password_change') {
+            $currentPass = $_POST['current_password'] ?? '';
+            $newPass = $_POST['new_password'] ?? '';
+            $confirmPass = $_POST['confirm_password'] ?? '';
+
+            if (empty($currentPass) || empty($newPass)) {
+                $error = 'সবগুলো পাসওয়ার্ড ফিল্ড পূরণ করুন।';
+            } elseif ($newPass !== $confirmPass) {
+                $error = 'নতুন পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মিলছে না।';
+            } else {
+                $stmt = $db->prepare("SELECT password FROM users WHERE id = :uid");
+                $stmt->execute([':uid' => $userId]);
+                $user = $stmt->fetch();
+
+                if (Security::verifyPassword($currentPass, $user['password'])) {
+                    $update = $db->prepare("UPDATE users SET password = :pass WHERE id = :uid");
+                    $update->execute([':pass' => Security::hashPassword($newPass), ':uid' => $userId]);
+                    $message = 'পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে।';
+                } else {
+                    $error = 'বর্তমান পাসওয়ার্ড ভুল হয়েছে।';
+                }
+            }
+        }
+    }
+}
+
+// Fetch member details
+$stmtUser = $db->prepare("SELECT u.*, h.name as house_name FROM users u LEFT JOIN houses h ON u.house_id = h.id WHERE u.id = :uid");
+$stmtUser->execute([':uid' => $userId]);
+$user = $stmtUser->fetch();
+
+$csrfToken = Security::generateCsrfToken();
+
+require_once ROOT_PATH . '/includes/header.php';
+require_once ROOT_PATH . '/includes/sidebar.php';
+?>
+
+<div id="content" class="flex-grow-1">
+    <?php require_once ROOT_PATH . '/includes/navbar.php'; ?>
+
+    <div class="container-fluid p-4">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h3 class="fw-bold mb-1"><i class="fas fa-id-card text-primary me-2"></i>আমার প্রোফাইল & ব্লাড ডোনার বিবরণ</h3>
+                <p class="text-muted small mb-0">ব্যক্তিগত তথ্য, ছবি, রক্তের গ্রুপ ও রক্তদানের ইতিহাস আপডেট করুন</p>
+            </div>
+        </div>
+
+        <?php if ($message): ?>
+            <div class="alert alert-success alert-dismissible fade show"><i class="fas fa-check-circle me-1"></i> <?php echo $message; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <?php endif; ?>
+        <?php if ($error): ?>
+            <div class="alert alert-danger alert-dismissible fade show"><i class="fas fa-times-circle me-1"></i> <?php echo $error; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <?php endif; ?>
+
+        <div class="row g-4">
+            <!-- Left Card: Profile Image & Donor Summary -->
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-3 text-center p-4">
+                    <div class="position-relative d-inline-block mx-auto mb-3">
+                        <?php if (!empty($user['profile_image'])): ?>
+                            <img src="<?php echo BASE_URL . '/uploads/' . htmlspecialchars($user['profile_image']); ?>" class="rounded-circle img-thumbnail shadow-sm" style="width: 130px; height: 130px; object-fit: cover;">
+                        <?php else: ?>
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 130px; height: 130px; font-size: 3.5rem; font-weight: 700;">
+                                <?php echo mb_substr($user['full_name'], 0, 1); ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <h4 class="fw-bold mb-1"><?php echo Security::sanitize($user['full_name']); ?></h4>
+                    <p class="text-muted small mb-2"><i class="fas fa-building me-1"></i> <?php echo Security::sanitize($user['house_name'] ?: 'সিস্টেম এডমিন'); ?></p>
+
+                    <div class="d-flex justify-content-center gap-2 mb-3">
+                        <?php if (!empty($user['blood_group'])): ?>
+                            <span class="badge bg-danger fs-6 px-3 py-2"><i class="fas fa-tint me-1"></i> ব্লাড গ্রুপ: <?php echo Security::sanitize($user['blood_group']); ?></span>
+                        <?php else: ?>
+                            <span class="badge bg-secondary fs-6 px-3 py-2"><i class="fas fa-tint me-1"></i> ব্লাড গ্রুপ সেট করা নেই</span>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 text-start border">
+                        <small class="text-muted d-block fw-bold mb-1">সর্বশেষ রক্তদানের তারিখ:</small>
+                        <div class="fw-bold text-dark fs-6">
+                            <?php
+                                if (!empty($user['last_donation_date'])) {
+                                    echo FormatHelper::formatDate($user['last_donation_date']);
+                                    // Calculate months since last donation
+                                    $months = (int)date_diff(date_create($user['last_donation_date']), date_create('now'))->format('%m');
+                                    if ($months >= 3) {
+                                        echo ' <span class="badge bg-success ms-1">রক্তদানে প্রস্তুত</span>';
+                                    } else {
+                                        echo ' <span class="badge bg-warning text-dark ms-1">অপেক্ষমাণ</span>';
+                                    }
+                                } else {
+                                    echo '<span class="text-muted">তথ্য নেই</span>';
+                                }
+                            ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Profile Update & Password Change Forms -->
+            <div class="col-md-8">
+                <!-- Profile Edit Form -->
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-user-edit me-2"></i>প্রোফাইল ও রক্তদান তথ্য আপডেট</h5>
+                    </div>
+                    <div class="card-body">
+                        <form action="profile.php" method="POST" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+                            <input type="hidden" name="action_type" value="profile_update">
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">পুরো নাম <span class="text-danger">*</span></label>
+                                    <input type="text" name="full_name" class="form-control" value="<?php echo Security::sanitize($user['full_name']); ?>" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">মোবাইল নম্বর <span class="text-danger">*</span></label>
+                                    <input type="text" name="mobile" class="form-control" value="<?php echo Security::sanitize($user['mobile']); ?>" required>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">ইমেইল এড্রেস</label>
+                                    <input type="email" name="email" class="form-control" value="<?php echo Security::sanitize($user['email']); ?>">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">প্রোফাইল ছবি পছন্দ করুন (Max 1MB)</label>
+                                    <input type="file" name="profile_image" class="form-control" accept="image/*">
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold text-danger"><i class="fas fa-tint me-1"></i> রক্তের গ্রুপ (Blood Group)</label>
+                                    <select name="blood_group" class="form-select">
+                                        <option value="">-- রক্তের গ্রুপ সিলেক্ট করুন --</option>
+                                        <?php
+                                            $bGroups = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+                                            foreach ($bGroups as $bg) {
+                                                $selected = ($user['blood_group'] === $bg) ? 'selected' : '';
+                                                echo "<option value=\"$bg\" $selected>$bg</option>";
+                                            }
+                                        ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold"><i class="fas fa-calendar-alt me-1"></i> সর্বশেষ রক্তদানের তারিখ</label>
+                                    <input type="date" name="last_donation_date" class="form-control" value="<?php echo $user['last_donation_date']; ?>">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">জরুরি যোগাযোগ (Emergency Contact)</label>
+                                <input type="text" name="emergency_contact" class="form-control" value="<?php echo Security::sanitize($user['emergency_contact'] ?? ''); ?>" placeholder="অভিভাবক/বন্ধুর নাম ও নম্বর">
+                            </div>
+
+                            <button type="submit" class="btn btn-primary px-4"><i class="fas fa-save me-1"></i> প্রোফাইল সেভ করুন</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Password Change Form -->
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-key me-2"></i>পাসওয়ার্ড সিকিউরিটি</h5>
+                    </div>
+                    <div class="card-body">
+                        <form action="profile.php" method="POST">
+                            <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+                            <input type="hidden" name="action_type" value="password_change">
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">বর্তমান পাসওয়ার্ড <span class="text-danger">*</span></label>
+                                <input type="password" name="current_password" class="form-control" required placeholder="******">
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">নতুন পাসওয়ার্ড <span class="text-danger">*</span></label>
+                                    <input type="password" name="new_password" class="form-control" required placeholder="******">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">নতুন পাসওয়ার্ড পুনরায় নিশ্চিত করুন <span class="text-danger">*</span></label>
+                                    <input type="password" name="confirm_password" class="form-control" required placeholder="******">
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-outline-primary px-4"><i class="fas fa-shield-alt me-1"></i> পাসওয়ার্ড পরিবর্তন করুন</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php require_once ROOT_PATH . '/includes/footer.php'; ?>

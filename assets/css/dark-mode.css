@@ -1,0 +1,53 @@
+/* Dark Mode Styles */
+body.dark-mode {
+    background-color: #121212;
+    color: #e0e0e0;
+}
+
+body.dark-mode .top-navbar {
+    background: #1e1e1e;
+    border-bottom: 1px solid #2d2d2d;
+    color: #ffffff;
+}
+
+body.dark-mode .card,
+body.dark-mode .stat-card,
+body.dark-mode .modal-content,
+body.dark-mode .dropdown-menu,
+body.dark-mode .table-responsive {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+    border-color: #2d2d2d;
+}
+
+body.dark-mode .table {
+    color: #e0e0e0;
+}
+
+body.dark-mode .table th {
+    background-color: #252525;
+    color: #cbd5e1;
+    border-color: #333333;
+}
+
+body.dark-mode .table td {
+    border-color: #2d2d2d;
+}
+
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+    background-color: #2a2a2a;
+    border-color: #3d3d3d;
+    color: #ffffff;
+}
+
+body.dark-mode .form-control:focus,
+body.dark-mode .form-select:focus {
+    background-color: #333333;
+    color: #ffffff;
+    border-color: #38bdf8;
+}
+
+body.dark-mode .text-muted {
+    color: #94a3b8 !important;
+}

@@ -1,0 +1,51 @@
+<?php
+/**
+ * Database Singleton Helper
+ * Smart House & Mess Management System
+ */
+
+namespace App\Helpers;
+
+use PDO;
+use PDOException;
+
+class Database {
+    private static ?PDO $instance = null;
+
+    private function __construct() {}
+    private function __clone() {}
+
+    public static function getInstance(): PDO {
+        if (self::$instance === null) {
+            if (!defined('DB_HOST') || empty(DB_HOST) || !defined('DB_NAME') || empty(DB_NAME)) {
+                $installerUrl = defined('BASE_URL') ? BASE_URL . "/installation/index.php" : "installation/index.php";
+                die("<div style='padding:40px; font-family:sans-serif; color:#0c5460; background:#d1ecf1; border:1px solid #bee5eb; border-radius:8px; margin:50px auto; max-width:600px; text-align:center;'>
+                    <h3>ডাটাবেস কনফিগারেশন সেটআপ করা হয়নি!</h3>
+                    <p>অনুগ্রহ করে ইনস্টলেশন উইজার্ড থেকে ডাটাবেস সংযোগ কনফিগার করুন।</p>
+                    <a href='{$installerUrl}' style='display:inline-block; margin-top:15px; padding:12px 25px; background:#0d6efd; color:#fff; text-decoration:none; border-radius:6px; font-weight:bold;'>ইনস্টলেশন উইজার্ডে যান -></a>
+                </div>");
+            }
+
+            $dsn = "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=utf8mb4";
+            $options = [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES => false
+            ];
+
+            try {
+                self::$instance = new PDO($dsn, DB_USER, DB_PASS, $options);
+                self::$instance->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
+            } catch (PDOException $e) {
+                $installerUrl = defined('BASE_URL') ? BASE_URL . "/installation/index.php" : "installation/index.php";
+                die("<div style='padding:40px; font-family:sans-serif; color:#721c24; background:#f8d7da; border:1px solid #f5c6cb; border-radius:8px; margin:50px auto; max-width:650px;'>
+                    <h3 style='margin-top:0;'>ডাটাবেস কানেকশন ত্রুটি!</h3>
+                    <p>ডাটাবেসের সাথে সংযোগ স্থাপন করা সম্ভব হচ্ছে না। আপনার MySQL Host, Database Name, Username অথবা Password ভুল হতে পারে।</p>
+                    <small style='display:block; padding:10px; background:#fff; border-radius:4px; margin:10px 0;'>Error: " . htmlspecialchars($e->getMessage()) . "</small>
+                    <a href='{$installerUrl}' style='display:inline-block; margin-top:15px; padding:12px 25px; background:#0d6efd; color:#fff; text-decoration:none; border-radius:6px; font-weight:bold;'>ইনস্টলেশন উইজার্ডে যান -></a>
+                </div>");
+            }
+        }
+        return self::$instance;
+    }
+}
