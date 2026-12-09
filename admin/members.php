@@ -1,6 +1,6 @@
 <?php
 /**
- * Super Admin & Support Admin - All Members View with Global Add Member, Password Reset & Auto Login
+ * Super Admin & Support Admin - All Members View with Edit Username, Delete Member & Auto Login
  * Smart House & Mess Management System
  */
 
@@ -28,7 +28,7 @@ $db = Database::getInstance();
 $message = '';
 $error = '';
 
-// Handle Member Add / Password Reset
+// Handle Member Add / Edit / Delete / Password Reset
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $csrfToken = $_POST['csrf_token'] ?? '';
     if (!Security::verifyCsrfToken($csrfToken)) {
@@ -80,6 +80,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     ActivityLogger::log('member_create_global', 'users', null, ['user_id' => $newId, 'house_id' => $houseId]);
                     $message = 'নতুন মেস সদস্য <strong>' . Security::sanitize($fullName) . '</strong> সফলভাবে যুক্ত করা হয়েছে।';
                 }
+            }
+        } elseif ($action === 'edit_user') {
+            $targetUserId = (int)($_POST['target_user_id'] ?? 0);
+            $fullName = trim($_POST['full_name'] ?? '');
+            $username = trim($_POST['username'] ?? '');
+            $mobile = trim($_POST['mobile'] ?? '');
+            $email = trim($_POST['email'] ?? '');
+            $status = $_POST['status'] ?? 'active';
+
+            if ($targetUserId <= 0 || empty($fullName) || empty($username) || empty($mobile)) {
+                $error = 'নাম, ইউজারনেম এবং মোবাইল নম্বর প্রদান করুন।';
+            } else {
+                $check = $db->prepare("SELECT COUNT(*) FROM users WHERE (username = :u OR (email != '' AND email = :e)) AND id != :uid");
+                $check->execute([':u' => $username, ':e' => $email, ':uid' => $targetUserId]);
+                if ($check->fetchColumn() > 0) {
+                    $error = 'এই ইউজারনেম অথবা ইমেইল অন্য ইউজারের ক্ষেত্রে ব্যবহৃত হচ্ছে।';
+                } else {
+                    $stmtUp = $db->prepare("UPDATE users SET full_name = :name, username = :u, mobile = :mobile, email = :email, status = :status WHERE id = :uid");
+                    $stmtUp->execute([':name' => $fullName, ':u' => $username, ':mobile' => $mobile, ':email' => $email, ':status' => $status, ':uid' => $targetUserId]);
+                    ActivityLogger::log('user_edit_details', 'users', null, ['target_user' => $targetUserId, 'username' => $username]);
+                    $message = 'সদস্যের তথ্য ও ইউজারনেম সফলভাবে পরিবর্তন করা হয়েছে।';
+                }
+            }
+        } elseif ($action === 'delete_user') {
+            $targetUserId = (int)($_POST['target_user_id'] ?? 0);
+            if ($targetUserId > 0) {
+                $db->prepare("DELETE FROM users WHERE id = :uid")->execute([':uid' => $targetUserId]);
+                ActivityLogger::log('user_delete', 'users', null, ['target_user' => $targetUserId]);
+                $message = 'মেম্বার অ্যাকাউন্টটি সফলভাবে মুছে ফেলা হয়েছে।';
             }
         } elseif ($action === 'reset_password') {
             $targetUserId = (int)($_POST['target_user_id'] ?? 0);
@@ -141,7 +170,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
                 <h3 class="fw-bold mb-1"><i class="fas fa-users text-primary me-2"></i>সকল সদস্যের তালিকা</h3>
-                <p class="text-muted small mb-0">যেকোনো হাউসের জন্য নতুন মেম্বার যুক্ত করুন, পাসওয়ার্ড রিসেট ও পোর্টাল অটো লগইন</p>
+                <p class="text-muted small mb-0">ইউজারনেম পরিবর্তন, মেম্বার ডিলিট, পাসওয়ার্ড রিসেট ও ১-ক্লিক অটো লগইন</p>
             </div>
             <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addSystemMemberModal">
                 <i class="fas fa-user-plus me-1"></i> নতুন মেম্বার যুক্ত করুন
@@ -214,16 +243,79 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                     <td><?php echo FormatHelper::formatDate($m['joining_date']); ?></td>
                                     <td><?php echo FormatHelper::statusBadge($m['status']); ?></td>
                                     <td class="text-center">
-                                        <div class="d-flex justify-content-center gap-2">
-                                            <button class="btn btn-sm btn-outline-warning text-dark fw-bold" data-bs-toggle="modal" data-bs-target="#resetPassModal<?php echo $m['id']; ?>" title="পাসওয়ার্ড পরিবর্তন করুন">
-                                                <i class="fas fa-key me-1"></i> পাসওয়ার্ড রিসেট
+                                        <div class="d-flex justify-content-center gap-1">
+                                            <button class="btn btn-sm btn-outline-primary fw-bold" data-bs-toggle="modal" data-bs-target="#editUserModal<?php echo $m['id']; ?>" title="ইউজারনেম ও তথ্য সংশোধন">
+                                                <i class="fas fa-edit"></i>
                                             </button>
-                                            <a href="<?php echo BASE_URL; ?>/admin/impersonate.php?action=start&user_id=<?php echo $m['id']; ?>" class="btn btn-sm btn-outline-primary fw-bold" title="মেম্বার পোর্টাল ১-ক্লিকে অটো লগইন করুন">
-                                                <i class="fas fa-sign-in-alt me-1"></i> অটো লগইন
+                                            <button class="btn btn-sm btn-outline-warning text-dark fw-bold" data-bs-toggle="modal" data-bs-target="#resetPassModal<?php echo $m['id']; ?>" title="পাসওয়ার্ড পরিবর্তন">
+                                                <i class="fas fa-key"></i>
+                                            </button>
+                                            <a href="<?php echo BASE_URL; ?>/admin/impersonate.php?action=start&user_id=<?php echo $m['id']; ?>" class="btn btn-sm btn-outline-success fw-bold" title="১-ক্লিকে অটো লগইন">
+                                                <i class="fas fa-sign-in-alt"></i>
                                             </a>
+                                            <form action="members.php" method="POST" onsubmit="return confirm('আপনি কি নিশ্চিতভাবে এই মেম্বারকে ডিলিট করতে চান?');" class="d-inline">
+                                                <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+                                                <input type="hidden" name="action" value="delete_user">
+                                                <input type="hidden" name="target_user_id" value="<?php echo $m['id']; ?>">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="মেম্বার মুছে ফেলুন">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </form>
                                         </div>
                                     </td>
                                 </tr>
+
+                                <!-- Edit Username & Details Modal -->
+                                <div class="modal fade" id="editUserModal<?php echo $m['id']; ?>" tabindex="-1">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content">
+                                            <form action="members.php" method="POST">
+                                                <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+                                                <input type="hidden" name="action" value="edit_user">
+                                                <input type="hidden" name="target_user_id" value="<?php echo $m['id']; ?>">
+
+                                                <div class="modal-header bg-primary text-white py-3">
+                                                    <h5 class="modal-title fw-bold fs-6"><i class="fas fa-user-edit me-1"></i>মেম্বার তথ্য & ইউজারনেম পরিবর্তন</h5>
+                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body p-3">
+                                                    <div class="mb-2">
+                                                        <label class="form-label fw-bold small mb-1">সদস্যের নাম <span class="text-danger">*</span></label>
+                                                        <input type="text" name="full_name" class="form-control form-control-sm" value="<?php echo Security::sanitize($m['full_name']); ?>" required>
+                                                    </div>
+
+                                                    <div class="mb-2">
+                                                        <label class="form-label fw-bold small mb-1">ইউজারনেম (Username) <span class="text-danger">*</span></label>
+                                                        <input type="text" name="username" class="form-control form-control-sm" value="<?php echo Security::sanitize($m['username']); ?>" required>
+                                                    </div>
+
+                                                    <div class="mb-2">
+                                                        <label class="form-label fw-bold small mb-1">মোবাইল নম্বর <span class="text-danger">*</span></label>
+                                                        <input type="text" name="mobile" class="form-control form-control-sm" value="<?php echo Security::sanitize($m['mobile']); ?>" required>
+                                                    </div>
+
+                                                    <div class="mb-2">
+                                                        <label class="form-label fw-bold small mb-1">ইমেইল এড্রেস</label>
+                                                        <input type="email" name="email" class="form-control form-control-sm" value="<?php echo Security::sanitize($m['email']); ?>">
+                                                    </div>
+
+                                                    <div class="mb-3">
+                                                        <label class="form-label fw-bold small mb-1">স্ট্যাটাস</label>
+                                                        <select name="status" class="form-select form-select-sm">
+                                                            <option value="active" <?php echo $m['status'] === 'active' ? 'selected' : ''; ?>>সক্রিয় (Active)</option>
+                                                            <option value="inactive" <?php echo $m['status'] === 'inactive' ? 'selected' : ''; ?>>নিষ্ক্রিয় (Inactive)</option>
+                                                            <option value="suspended" <?php echo $m['status'] === 'suspended' ? 'selected' : ''; ?>>সাসপেন্ডড (Suspended)</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer py-2">
+                                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">বাতিল</button>
+                                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save me-1"></i> তথ্য সেভ করুন</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
 
                                 <!-- Reset Password Modal -->
                                 <div class="modal fade" id="resetPassModal<?php echo $m['id']; ?>" tabindex="-1">
