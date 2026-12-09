@@ -4,7 +4,7 @@
  * Smart House & Mess Management System
  */
 ?>
-</div> <!-- End of d-flex wrapper opened in header.php -->
+</div> <!-- End of app-wrapper opened in header.php -->
 
 <!-- JavaScript Assets -->
 <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>

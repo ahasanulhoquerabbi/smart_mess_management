@@ -27,4 +27,4 @@ $pageTitle = $pageTitle ?? 'স্মার্ট হাউস & মেস ম�
 </head>
 <body>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
-<div class="d-flex">
+<div class="app-wrapper">
