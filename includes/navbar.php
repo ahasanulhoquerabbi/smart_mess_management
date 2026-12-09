@@ -1,6 +1,6 @@
 <?php
 /**
- * Top Navbar Component with Strict User Avatar Size & Super Admin Impersonation Banner
+ * Top Navbar Component with Always Visible Hamburger Sidebar Toggle & User Avatar
  * Smart House & Mess Management System
  */
 
@@ -40,10 +40,11 @@ if ($userId > 0) {
 
 <nav class="top-navbar">
     <div class="d-flex align-items-center gap-3">
-        <button class="btn btn-sm btn-outline-secondary d-lg-none" id="sidebarToggle">
+        <!-- Always Visible Hamburger Toggle Button -->
+        <button class="btn btn-sm btn-outline-secondary px-2 py-1" id="sidebarToggle" title="সাইডবার টগল করুন">
             <i class="fas fa-bars"></i>
         </button>
-        <span class="fw-bold text-primary d-none d-md-inline">
+        <span class="fw-bold text-primary d-none d-sm-inline fs-6">
             <i class="fas fa-building me-1"></i>
             <?php
                 $role = AuthHelper::getUserRole();
