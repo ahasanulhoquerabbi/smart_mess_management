@@ -1,6 +1,6 @@
 <?php
 /**
- * Super Admin - House Management with Compact Metric Cards & Zero Gaps
+ * Super Admin - House Management with Modal Popup Forms & Full Width Table
  * Smart House & Mess Management System
  */
 
@@ -75,14 +75,6 @@ foreach ($houses as $h) {
     $totalMemberSum += (int)$h['total_members'];
 }
 
-$editHouse = null;
-if (isset($_GET['edit'])) {
-    $editId = (int)$_GET['edit'];
-    $stmtEdit = $db->prepare("SELECT * FROM houses WHERE id = :id");
-    $stmtEdit->execute([':id' => $editId]);
-    $editHouse = $stmtEdit->fetch();
-}
-
 $csrfToken = Security::generateCsrfToken();
 
 require_once ROOT_PATH . '/includes/header.php';
@@ -93,12 +85,15 @@ require_once ROOT_PATH . '/includes/sidebar.php';
     <?php require_once ROOT_PATH . '/includes/navbar.php'; ?>
 
     <div class="container-fluid p-3">
-        <!-- Compact Header Banner -->
+        <!-- Header Banner with Add Button -->
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
                 <h3 class="fw-bold mb-1"><i class="fas fa-building text-primary me-2"></i>হাউস পরিচালনা প্যানেল</h3>
-                <p class="text-muted small mb-0">নতুন মেস তৈরি করুন, তথ্য সংশোধন ও মেম্বারশিপ পর্যবেক্ষণ</p>
+                <p class="text-muted small mb-0">সকল নিবন্ধিত মেস/হাউসের তালিকা, তথ্য সংশোধন ও নতুন মেস তৈরি</p>
             </div>
+            <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addHouseModal">
+                <i class="fas fa-plus-circle me-1"></i> নতুন মেস তৈরি করুন
+            </button>
         </div>
 
         <?php if ($message): ?>
@@ -156,112 +151,168 @@ require_once ROOT_PATH . '/includes/sidebar.php';
             </div>
         </div>
 
-        <div class="row g-3">
-            <!-- Add / Edit Form -->
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm rounded-3">
-                    <div class="card-header bg-white py-2">
-                        <h5 class="fw-bold mb-0 text-primary fs-6">
-                            <i class="fas <?php echo $editHouse ? 'fa-edit' : 'fa-plus-circle'; ?> me-1"></i>
-                            <?php echo $editHouse ? 'হাউস তথ্য সংশোধন' : 'নতুন হাউস ফর্ম'; ?>
-                        </h5>
-                    </div>
-                    <div class="card-body p-3">
-                        <form action="houses.php" method="POST">
-                            <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
-                            <input type="hidden" name="house_id" value="<?php echo $editHouse['id'] ?? 0; ?>">
-
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">হাউসের নাম <span class="text-danger">*</span></label>
-                                <input type="text" name="name" class="form-control form-control-sm" value="<?php echo Security::sanitize($editHouse['name'] ?? ''); ?>" required placeholder="e.g. সোনার বাংলা মেস">
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">ফোন নম্বর <span class="text-danger">*</span></label>
-                                <input type="text" name="phone" class="form-control form-control-sm" value="<?php echo Security::sanitize($editHouse['phone'] ?? ''); ?>" required placeholder="01700000000">
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">মাসিক সাবস্ক্রিপশন ফি (৳)</label>
-                                <input type="number" step="0.01" name="monthly_fee" class="form-control form-control-sm" value="<?php echo $editHouse['monthly_fee'] ?? '300.00'; ?>" required>
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">ঠিকানা</label>
-                                <textarea name="address" class="form-control form-control-sm" rows="2" placeholder="হাউসের বিস্তারিত ঠিকানা"><?php echo Security::sanitize($editHouse['address'] ?? ''); ?></textarea>
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">ওপেনিং ক্যাশ ব্যালেন্স (৳)</label>
-                                <input type="number" step="0.01" name="opening_cash_balance" class="form-control form-control-sm" value="<?php echo $editHouse['opening_cash_balance'] ?? '0.00'; ?>">
-                            </div>
-
-                            <div class="mb-2">
-                                <label class="form-label fw-bold small mb-1">বিবরণ / নোট</label>
-                                <textarea name="description" class="form-control form-control-sm" rows="2"><?php echo Security::sanitize($editHouse['description'] ?? ''); ?></textarea>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label fw-bold small mb-1">স্ট্যাটাস</label>
-                                <select name="status" class="form-select form-select-sm">
-                                    <option value="active" <?php echo ($editHouse['status'] ?? '') === 'active' ? 'selected' : ''; ?>>সক্রিয় (Active)</option>
-                                    <option value="inactive" <?php echo ($editHouse['status'] ?? '') === 'inactive' ? 'selected' : ''; ?>>নিষ্ক্রিয় (Inactive)</option>
-                                </select>
-                            </div>
-
-                            <div class="d-flex gap-2">
-                                <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="fas fa-save me-1"></i> সেভ করুন</button>
-                                <?php if ($editHouse): ?>
-                                    <a href="houses.php" class="btn btn-outline-secondary btn-sm">বাতিল</a>
-                                <?php endif; ?>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+        <!-- Full Width Houses List Table -->
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-2">
+                <h5 class="fw-bold mb-0 text-primary fs-6"><i class="fas fa-list me-1"></i>বিদ্যমান হাউস তালিকা (<?php echo FormatHelper::bnNum(count($houses)); ?> টি)</h5>
             </div>
-
-            <!-- Houses List -->
-            <div class="col-md-8">
-                <div class="card border-0 shadow-sm rounded-3">
-                    <div class="card-header bg-white py-2">
-                        <h5 class="fw-bold mb-0 text-primary fs-6"><i class="fas fa-list me-1"></i>বিদ্যমান হাউস তালিকা</h5>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>নাম</th>
+                            <th>ফোন নম্বর</th>
+                            <th>মেম্বার সংখ্যা</th>
+                            <th>মাসিক চার্জ</th>
+                            <th>ওপেনিং ক্যাশ</th>
+                            <th>স্ট্যাটাস</th>
+                            <th class="text-center">অ্যাকশন</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($houses)): ?>
+                            <tr><td colspan="8" class="text-center py-4 text-muted">কোনো হাউস পাওয়া যায়নি। নতুন হাউস তৈরি করতে ওপরের বাটনে চাপ দিন।</td></tr>
+                        <?php else: ?>
+                            <?php foreach ($houses as $idx => $h): ?>
                                 <tr>
-                                    <th>#</th>
-                                    <th>নাম</th>
-                                    <th>ফোন</th>
-                                    <th>মেম্বার সংখ্যা</th>
-                                    <th>মাসিক চার্জ</th>
-                                    <th>স্ট্যাটাস</th>
-                                    <th class="text-center">অ্যাকশন</th>
+                                    <td><?php echo FormatHelper::bnNum($idx + 1); ?></td>
+                                    <td class="fw-bold"><?php echo Security::sanitize($h['name']); ?></td>
+                                    <td><?php echo FormatHelper::bnNum($h['phone']); ?></td>
+                                    <td><span class="badge bg-secondary"><?php echo FormatHelper::bnNum($h['total_members']); ?> জন</span></td>
+                                    <td><span class="badge bg-primary"><?php echo FormatHelper::formatTaka($h['monthly_fee'] ?? 0); ?>/মাস</span></td>
+                                    <td><?php echo FormatHelper::formatTaka($h['opening_cash_balance']); ?></td>
+                                    <td><?php echo FormatHelper::statusBadge($h['status']); ?></td>
+                                    <td class="text-center">
+                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editHouseModal<?php echo $h['id']; ?>">
+                                            <i class="fas fa-edit"></i> এডিট
+                                        </button>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                <?php if (empty($houses)): ?>
-                                    <tr><td colspan="7" class="text-center py-4 text-muted">কোনো হাউস পাওয়া যায়নি।</td></tr>
-                                <?php else: ?>
-                                    <?php foreach ($houses as $idx => $h): ?>
-                                        <tr>
-                                            <td><?php echo FormatHelper::bnNum($idx + 1); ?></td>
-                                            <td class="fw-bold"><?php echo Security::sanitize($h['name']); ?></td>
-                                            <td><?php echo FormatHelper::bnNum($h['phone']); ?></td>
-                                            <td><span class="badge bg-secondary"><?php echo FormatHelper::bnNum($h['total_members']); ?> জন</span></td>
-                                            <td><span class="badge bg-primary"><?php echo FormatHelper::formatTaka($h['monthly_fee'] ?? 0); ?>/মাস</span></td>
-                                            <td><?php echo FormatHelper::statusBadge($h['status']); ?></td>
-                                            <td class="text-center">
-                                                <a href="houses.php?edit=<?php echo $h['id']; ?>" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit"></i> এডিট</a>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
+
+                                <!-- Edit House Modal -->
+                                <div class="modal fade" id="editHouseModal<?php echo $h['id']; ?>" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content">
+                                            <form action="houses.php" method="POST">
+                                                <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+                                                <input type="hidden" name="house_id" value="<?php echo $h['id']; ?>">
+
+                                                <div class="modal-header bg-primary text-white py-3">
+                                                    <h5 class="modal-title fw-bold fs-6"><i class="fas fa-edit me-1"></i>হাউস তথ্য সংশোধন</h5>
+                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body p-3">
+                                                    <div class="mb-2">
+                                                        <label class="form-label fw-bold small mb-1">হাউসের নাম <span class="text-danger">*</span></label>
+                                                        <input type="text" name="name" class="form-control form-control-sm" value="<?php echo Security::sanitize($h['name']); ?>" required>
+                                                    </div>
+
+                                                    <div class="mb-2">
+                                                        <label class="form-label fw-bold small mb-1">ফোন নম্বর <span class="text-danger">*</span></label>
+                                                        <input type="text" name="phone" class="form-control form-control-sm" value="<?php echo Security::sanitize($h['phone']); ?>" required>
+                                                    </div>
+
+                                                    <div class="mb-2">
+                                                        <label class="form-label fw-bold small mb-1">মাসিক সাবস্ক্রিপশন ফি (৳)</label>
+                                                        <input type="number" step="0.01" name="monthly_fee" class="form-control form-control-sm" value="<?php echo $h['monthly_fee']; ?>" required>
+                                                    </div>
+
+                                                    <div class="mb-2">
+                                                        <label class="form-label fw-bold small mb-1">ঠিকানা</label>
+                                                        <textarea name="address" class="form-control form-control-sm" rows="2"><?php echo Security::sanitize($h['address']); ?></textarea>
+                                                    </div>
+
+                                                    <div class="mb-2">
+                                                        <label class="form-label fw-bold small mb-1">ওপেনিং ক্যাশ ব্যালেন্স (৳)</label>
+                                                        <input type="number" step="0.01" name="opening_cash_balance" class="form-control form-control-sm" value="<?php echo $h['opening_cash_balance']; ?>">
+                                                    </div>
+
+                                                    <div class="mb-2">
+                                                        <label class="form-label fw-bold small mb-1">বিবরণ / নোট</label>
+                                                        <textarea name="description" class="form-control form-control-sm" rows="2"><?php echo Security::sanitize($h['description']); ?></textarea>
+                                                    </div>
+
+                                                    <div class="mb-3">
+                                                        <label class="form-label fw-bold small mb-1">স্ট্যাটাস</label>
+                                                        <select name="status" class="form-select form-select-sm">
+                                                            <option value="active" <?php echo $h['status'] === 'active' ? 'selected' : ''; ?>>সক্রিয় (Active)</option>
+                                                            <option value="inactive" <?php echo $h['status'] === 'inactive' ? 'selected' : ''; ?>>নিষ্ক্রিয় (Inactive)</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer py-2">
+                                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">বাতিল</button>
+                                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save me-1"></i> আপডেট করুন</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add New House Modal -->
+<div class="modal fade" id="addHouseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form action="houses.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+
+                <div class="modal-header bg-primary text-white py-3">
+                    <h5 class="modal-title fw-bold fs-6"><i class="fas fa-plus-circle me-1"></i>নতুন মেস/হাউস তৈরি করুন</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">হাউসের নাম <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control form-control-sm" required placeholder="e.g. সোনার বাংলা মেস">
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">ফোন নম্বর <span class="text-danger">*</span></label>
+                        <input type="text" name="phone" class="form-control form-control-sm" required placeholder="01700000000">
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">মাসিক সাবস্ক্রিপশন ফি (৳)</label>
+                        <input type="number" step="0.01" name="monthly_fee" class="form-control form-control-sm" value="300.00" required>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">ঠিকানা</label>
+                        <textarea name="address" class="form-control form-control-sm" rows="2" placeholder="হাউসের বিস্তারিত ঠিকানা"></textarea>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">ওপেনিং ক্যাশ ব্যালেন্স (৳)</label>
+                        <input type="number" step="0.01" name="opening_cash_balance" class="form-control form-control-sm" value="0.00">
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">বিবরণ / নোট</label>
+                        <textarea name="description" class="form-control form-control-sm" rows="2" placeholder="মেসের সংক্ষিপ্ত বর্ণনা..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small mb-1">স্ট্যাটাস</label>
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="active">সক্রিয় (Active)</option>
+                            <option value="inactive">নিষ্ক্রিয় (Inactive)</option>
+                        </select>
                     </div>
                 </div>
-            </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-check me-1"></i> মেস তৈরি করুন</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
