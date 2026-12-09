@@ -1,16 +1,20 @@
 /**
- * Smart House & Mess Management System - Main JS
+ * Smart House & Mess Management System - Main JS with Desktop & Mobile Sidebar Collapse
  */
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Mobile Sidebar & Overlay Toggle
+    // Mobile & Desktop Sidebar & Overlay Toggle
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('sidebarOverlay');
 
     function toggleSidebar() {
-        if (sidebar) sidebar.classList.toggle('show');
-        if (overlay) overlay.classList.toggle('show');
+        if (window.innerWidth < 992) {
+            if (sidebar) sidebar.classList.toggle('show');
+            if (overlay) overlay.classList.toggle('show');
+        } else {
+            document.body.classList.toggle('sidebar-collapsed');
+        }
     }
 
     if (sidebarToggle) {

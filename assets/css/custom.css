@@ -1,4 +1,4 @@
-/* Smart House & Mess Management System - Modern Pastel SaaS Dashboard Stylesheet */
+/* Smart House & Mess Management System - Modern Fluid Auto-Adjust SaaS Layout */
 @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
 
 :root {
@@ -157,15 +157,26 @@ html, body {
     min-height: 100vh;
 }
 
-/* Content Area */
+/* Content Area - Fluid 100% Auto-Adjust Workspace */
 #content {
     margin-left: var(--sidebar-width);
     min-height: 100vh;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     display: block !important;
-    width: calc(100% - var(--sidebar-width));
+    width: calc(100% - var(--sidebar-width)) !important;
     max-width: 100%;
     overflow-x: hidden;
+}
+
+/* Desktop Sidebar Collapse Toggle Mode */
+@media (min-width: 992px) {
+    body.sidebar-collapsed #sidebar {
+        transform: translateX(-100%);
+    }
+    body.sidebar-collapsed #content {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
 }
 
 /* Top Navbar */
@@ -204,11 +215,11 @@ html, body {
     color: #ffffff !important;
 }
 
-/* Container Padding */
+/* Fluid Container Padding */
 .container-fluid {
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     padding: 24px !important;
     margin: 0 !important;
     display: block !important;
@@ -236,7 +247,7 @@ html, body {
     padding: 22px;
 }
 
-/* Soft Pastel Metric Stat Cards (Matching Reference Screenshot 100%) */
+/* Soft Pastel Metric Stat Cards */
 .stat-card {
     border: 1px solid rgba(226, 232, 240, 0.8);
     border-radius: var(--card-radius);
