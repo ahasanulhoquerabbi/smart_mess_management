@@ -30,13 +30,13 @@ $totalExpenses = $db->query("SELECT SUM(amount) FROM expenses WHERE status = 'ac
 $totalExtra = $db->query("SELECT SUM(total_amount) FROM extra_expenses WHERE status = 'active'")->fetchColumn() ?: 0;
 
 // All Houses Summary Table (MariaDB Compatible ANSI SQL)
-$stmtHouseList = $db->prepare("SELECT h.id, h.name, h.address, h.phone, h.email, h.contact_person, h.status, h.monthly_fee, h.subscription_status, h.subscription_expiry, h.created_at, u.full_name as admin_name,
+$stmtHouseList = $db->prepare("SELECT h.id, h.name, h.address, h.phone, h.status, h.monthly_fee, h.subscription_status, h.subscription_expiry, h.created_at, u.full_name as admin_name,
     COUNT(m.id) as member_count
     FROM houses h
     LEFT JOIN house_admins ha ON h.id = ha.house_id
     LEFT JOIN users u ON ha.user_id = u.id
     LEFT JOIN users m ON (h.id = m.house_id AND m.role_id = " . ROLE_MEMBER . ")
-    GROUP BY h.id, h.name, h.address, h.phone, h.email, h.contact_person, h.status, h.monthly_fee, h.subscription_status, h.subscription_expiry, h.created_at, u.full_name
+    GROUP BY h.id, h.name, h.address, h.phone, h.status, h.monthly_fee, h.subscription_status, h.subscription_expiry, h.created_at, u.full_name
     ORDER BY h.id DESC");
 $stmtHouseList->execute();
 $houses = $stmtHouseList->fetchAll();
