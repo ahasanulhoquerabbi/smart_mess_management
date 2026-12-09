@@ -1,6 +1,6 @@
 <?php
 /**
- * Top Navbar Component with User Avatar Image & Super Admin Impersonation Banner
+ * Top Navbar Component with Strict User Avatar Size & Super Admin Impersonation Banner
  * Smart House & Mess Management System
  */
 
@@ -86,9 +86,9 @@ if ($userId > 0) {
         <div class="dropdown">
             <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle text-dark" data-bs-toggle="dropdown">
                 <?php if (!empty($userProfileImg) && file_exists(ROOT_PATH . '/uploads/' . $userProfileImg)): ?>
-                    <img src="<?php echo BASE_URL . '/uploads/' . htmlspecialchars($userProfileImg); ?>" class="rounded-circle me-2 shadow-sm border" style="width: 38px; height: 38px; object-fit: cover;">
+                    <img src="<?php echo BASE_URL . '/uploads/' . htmlspecialchars($userProfileImg); ?>" class="user-avatar-circle me-2 shadow-sm border">
                 <?php else: ?>
-                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2 shadow-sm" style="width: 38px; height: 38px; font-weight: 600;">
+                    <div class="user-avatar-circle bg-primary text-white me-2 shadow-sm">
                         <?php echo mb_substr(AuthHelper::getUserFullName(), 0, 1); ?>
                     </div>
                 <?php endif; ?>

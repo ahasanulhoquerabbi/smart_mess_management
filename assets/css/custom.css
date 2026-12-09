@@ -189,6 +189,23 @@ html, body {
     width: 100%;
 }
 
+/* Strict User Avatar Circle Dimensions */
+.user-avatar-circle {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    flex-shrink: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-weight: 600 !important;
+    object-fit: cover !important;
+}
+
 /* Container & Grid Adjustments */
 .container-fluid {
     width: 100%;
