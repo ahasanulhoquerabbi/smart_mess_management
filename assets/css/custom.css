@@ -1,4 +1,4 @@
-/* Smart House & Mess Management System - Ultra Modern UI Stylesheet */
+/* Smart House & Mess Management System - Ultra Modern Responsive UI Stylesheet */
 @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
 
 :root {
@@ -44,14 +44,14 @@ body {
     z-index: 1040;
     background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
     color: #f8fafc;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
     display: flex;
     flex-direction: column;
 }
 
 #sidebar .sidebar-header {
-    padding: 22px 20px;
+    padding: 20px 20px;
     background: rgba(15, 23, 42, 0.95);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -108,7 +108,7 @@ body {
     text-align: center;
 }
 
-/* Sidebar Backdrop on Mobile */
+/* Sidebar Backdrop Overlay for Mobile & Tablet */
 .sidebar-overlay {
     position: fixed;
     top: 0;
@@ -128,12 +128,13 @@ body {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     display: flex;
     flex-direction: column;
+    width: 100%;
 }
 
 /* Top Navbar */
 .top-navbar {
     height: var(--topbar-height);
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid #e2e8f0;
     padding: 0 24px;
@@ -164,7 +165,7 @@ body {
     padding: 24px;
 }
 
-/* Stat Card */
+/* Stat Cards */
 .stat-card {
     border: none;
     border-radius: var(--card-radius);
@@ -182,13 +183,14 @@ body {
 }
 
 .stat-icon {
-    width: 54px;
-    height: 54px;
+    width: 50px;
+    height: 50px;
     border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.5rem;
+    font-size: 1.4rem;
+    flex-shrink: 0;
 }
 
 .bg-primary-soft { background: var(--primary-light); color: var(--primary-color); }
@@ -197,17 +199,22 @@ body {
 .bg-danger-soft { background: var(--danger-light); color: var(--danger-color); }
 .bg-info-soft { background: var(--info-light); color: var(--info-color); }
 
-/* Buttons */
+/* Buttons & Touch Target Optimization */
 .btn {
     border-radius: 10px;
     font-weight: 600;
     padding: 10px 20px;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     transition: all 0.2s ease;
 }
 
 .btn-sm {
     padding: 6px 14px;
     font-size: 0.875rem;
+    min-height: 36px;
     border-radius: 8px;
 }
 
@@ -215,32 +222,37 @@ body {
     background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
     border: none;
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    color: #ffffff;
 }
 
 .btn-primary:hover {
     background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
     box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
     transform: translateY(-1px);
+    color: #ffffff;
 }
 
 .btn-success {
     background: linear-gradient(135deg, #10b981 0%, #059669 100%);
     border: none;
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    color: #ffffff;
 }
 
 .btn-danger {
     background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
     border: none;
     box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+    color: #ffffff;
 }
 
-/* Form Controls */
+/* Form Controls Touch Accessibility */
 .form-control, .form-select {
     border-radius: 10px;
     border: 1px solid #cbd5e1;
     padding: 10px 16px;
     font-size: 0.95rem;
+    min-height: 44px;
     transition: all 0.2s ease;
 }
 
@@ -257,16 +269,18 @@ body {
     letter-spacing: 0.2px;
 }
 
-/* Tables */
+/* Responsive Table Wrapper */
 .table-responsive {
     border-radius: var(--card-radius);
-    overflow: hidden;
+    overflow-x: auto;
     background: #ffffff;
     box-shadow: var(--shadow-sm);
+    -webkit-overflow-scrolling: touch;
 }
 
 .table {
     margin-bottom: 0;
+    white-space: nowrap;
 }
 
 .table th {
@@ -290,7 +304,7 @@ body {
     background-color: #f8fafc;
 }
 
-/* Modals & Z-Index Positioning Fix */
+/* Modals & Z-Index Layering */
 .modal-backdrop {
     z-index: 1050 !important;
 }
@@ -337,6 +351,7 @@ body {
     #content {
         margin-left: 0 !important;
         padding: 0 !important;
+        width: 100% !important;
     }
     .printable-card {
         border: none !important;
@@ -352,7 +367,21 @@ body {
     }
 }
 
-/* Mobile Responsiveness */
+/* ------------------------------------------------------------- */
+/* RESPONSIVE MEDIA QUERIES (Phone, Tablet, Laptop)              */
+/* ------------------------------------------------------------- */
+
+/* Laptops & Large Tablets (Max 1199px) */
+@media (max-width: 1199.98px) {
+    .container-fluid {
+        padding: 20px !important;
+    }
+    .card-body, .modal-body {
+        padding: 20px;
+    }
+}
+
+/* Tablets & Mobile Devices (Max 991.98px) */
 @media (max-width: 991.98px) {
     #sidebar {
         transform: translateX(-100%);
@@ -364,6 +393,67 @@ body {
         display: block;
     }
     #content {
-        margin-left: 0;
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+    .top-navbar {
+        padding: 0 16px;
+    }
+}
+
+/* Small Tablets & Large Phones (Max 767.98px) */
+@media (max-width: 767.98px) {
+    .top-navbar {
+        height: 60px;
+    }
+    .card-header, .card-body, .modal-body, .modal-header, .modal-footer {
+        padding: 16px;
+    }
+    .stat-card {
+        padding: 16px;
+    }
+    .stat-icon {
+        width: 44px;
+        height: 44px;
+        font-size: 1.2rem;
+    }
+    .d-flex.justify-content-between.align-items-center {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+}
+
+/* Small Phones (< 576px) */
+@media (max-width: 575.98px) {
+    body {
+        font-size: 0.9rem;
+    }
+    .container-fluid {
+        padding: 12px !important;
+    }
+    h3 {
+        font-size: 1.35rem;
+    }
+    h5 {
+        font-size: 1.1rem;
+    }
+    .btn {
+        width: 100%;
+        margin-bottom: 6px;
+    }
+    .btn-group, .d-flex.gap-2 {
+        flex-direction: column;
+        width: 100%;
+    }
+    .modal-dialog {
+        margin: 10px;
+        max-width: 95%;
+    }
+    .nav-pills {
+        flex-direction: column;
+    }
+    .nav-pills .nav-link {
+        text-align: center;
+        margin-bottom: 6px;
     }
 }
