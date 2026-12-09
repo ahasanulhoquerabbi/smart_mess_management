@@ -16,8 +16,10 @@ jobs:
       - name: 📂 Sync files via FTP to htdocs
         uses: SamKirsch/ftp-deploy-action@v4.3.4
         with:
-          server: ${{ secrets.FTP_SERVER }}
+          server: ftpupload.net
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           server-dir: /htdocs/
+          protocol: ftp
+          port: 21
           dangerous-clean-slate: false
