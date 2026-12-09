@@ -31,7 +31,7 @@ $houseFilter = (int)($_GET['house_id'] ?? 0);
 $statusFilter = trim($_GET['status_filter'] ?? '');
 $search = trim($_GET['search'] ?? '');
 
-$query = "SELECT u.*, h.name as house_name, r.role_name
+$query = "SELECT u.*, h.name as house_name, r.display_name as role_display
           FROM users u
           LEFT JOIN houses h ON u.house_id = h.id
           LEFT JOIN roles r ON u.role_id = r.id
@@ -58,6 +58,16 @@ $query .= " ORDER BY u.blood_group ASC, u.last_donation_date ASC";
 $stmt = $db->prepare($query);
 $stmt->execute($params);
 $allUsers = $stmt->fetchAll();
+
+// Role Name Bengali Mapper
+function getRoleNameBn(int $roleId, ?string $roleDisplay): string {
+    if ($roleId === ROLE_SUPER_ADMIN) return 'সুপার এডমিন';
+    if ($roleId === ROLE_HOUSE_ADMIN) return 'হাউস এডমিন';
+    if ($roleId === ROLE_MANAGER) return 'মেস ম্যানেজার';
+    if ($roleId === ROLE_MEMBER) return 'মেম্বার';
+    if ($roleId === ROLE_SUPPORT_ADMIN) return 'সাপোর্ট এডমিন';
+    return $roleDisplay ?: 'মেম্বার';
+}
 
 // Calculate Donors Eligibility
 $donors = [];
@@ -274,7 +284,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                     <td><?php echo FormatHelper::bnNum($idx + 1); ?></td>
                                     <td>
                                         <div class="fw-bold"><?php echo Security::sanitize($d['full_name']); ?></div>
-                                        <small class="badge bg-light text-dark border"><?php echo Security::sanitize($d['role_name'] ?? 'সদস্য'); ?></small>
+                                        <small class="badge bg-light text-dark border"><?php echo getRoleNameBn((int)$d['role_id'], $d['role_display'] ?? null); ?></small>
                                     </td>
                                     <td><span class="badge bg-info text-dark"><?php echo Security::sanitize($d['house_name'] ?: 'সিস্টেম অ্যাডমিন'); ?></span></td>
                                     <td class="text-center">
