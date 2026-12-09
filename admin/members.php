@@ -1,6 +1,6 @@
 <?php
 /**
- * Super Admin - All Members View with Password Reset & Auto Login
+ * Super Admin & Support Admin - All Members View with Global Add Member, Password Reset & Auto Login
  * Smart House & Mess Management System
  */
 
@@ -12,34 +12,92 @@ use App\Helpers\FormatHelper;
 use App\Helpers\Security;
 use App\Helpers\ActivityLogger;
 
-AuthHelper::requireRole(ROLE_SUPER_ADMIN);
+AuthHelper::requireLogin();
+$userRole = AuthHelper::getUserRole();
+
+if ($userRole === ROLE_SUPPORT_ADMIN) {
+    if (!AuthHelper::hasSupportPermission(AuthHelper::getUserId(), 'member_manage')) {
+        die("<div style='padding:30px; text-align:center;'>আপনাকে সকল মেম্বার তথ্য পর্যবেক্ষণের অনুমতি দেওয়া হয়নি।</div>");
+    }
+} elseif ($userRole !== ROLE_SUPER_ADMIN) {
+    AuthHelper::requireRole(ROLE_SUPER_ADMIN);
+}
 
 $pageTitle = "সকল সদস্য তালিকা";
 $db = Database::getInstance();
 $message = '';
 $error = '';
 
-// Handle Password Reset Submission
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'reset_password') {
+// Handle Member Add / Password Reset
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $csrfToken = $_POST['csrf_token'] ?? '';
     if (!Security::verifyCsrfToken($csrfToken)) {
         $error = 'নিরাপত্তা টোকেন অকার্যকর।';
     } else {
-        $targetUserId = (int)($_POST['target_user_id'] ?? 0);
-        $newPassword = $_POST['new_password'] ?? '';
-        $confirmPassword = $_POST['confirm_password'] ?? '';
+        $action = $_POST['action'];
 
-        if ($targetUserId <= 0 || empty($newPassword)) {
-            $error = 'নতুন পাসওয়ার্ড প্রদান করুন।';
-        } elseif ($newPassword !== $confirmPassword) {
-            $error = 'পাসওয়ার্ড দুটি হুবহু মেলেনি।';
-        } else {
-            $hashed = Security::hashPassword($newPassword);
-            $stmtPass = $db->prepare("UPDATE users SET password = :pass WHERE id = :uid");
-            $stmtPass->execute([':pass' => $hashed, ':uid' => $targetUserId]);
+        if ($action === 'create_member') {
+            $houseId = (int)($_POST['house_id'] ?? 0);
+            $fullName = trim($_POST['full_name'] ?? '');
+            $mobile = trim($_POST['mobile'] ?? '');
+            $email = trim($_POST['email'] ?? '');
+            $username = trim($_POST['username'] ?? '');
+            $password = $_POST['password'] ?? '';
+            $joiningDate = $_POST['joining_date'] ?? date('Y-m-d');
+            $bloodGroup = trim($_POST['blood_group'] ?? '');
+            $lastDonationDate = $_POST['last_donation_date'] ?: null;
+            $emergencyContact = trim($_POST['emergency_contact'] ?? '');
+            $openingBalance = (float)($_POST['opening_balance'] ?? 0);
+            $status = $_POST['status'] ?? 'active';
 
-            ActivityLogger::log('super_admin_reset_password', 'users', null, ['target_user' => $targetUserId]);
-            $message = 'মেম্বারের পাসওয়ার্ড সফলভাবে আপডেট করা হয়েছে।';
+            if (empty($houseId) || empty($fullName) || empty($mobile) || empty($username) || empty($password)) {
+                $error = 'মেস (House), সদস্যের নাম, মোবাইল, ইউজারনেম এবং পাসওয়ার্ড প্রদান করুন।';
+            } else {
+                $check = $db->prepare("SELECT COUNT(*) FROM users WHERE username = :u OR (email != '' AND email = :e)");
+                $check->execute([':u' => $username, ':e' => $email]);
+                if ($check->fetchColumn() > 0) {
+                    $error = 'ইউজারনেম অথবা ইমেইল ইতিমধ্যে ব্যবহার করা হয়েছে।';
+                } else {
+                    $hashed = Security::hashPassword($password);
+                    $stmt = $db->prepare("INSERT INTO users (role_id, house_id, full_name, mobile, email, username, password, joining_date, blood_group, last_donation_date, emergency_contact, opening_balance, status, created_at)
+                                          VALUES (:rid, :hid, :name, :mobile, :email, :username, :pass, :jdate, :bg, :ldate_don, :em, :ob, :status, NOW())");
+                    $stmt->execute([
+                        ':rid' => ROLE_MEMBER,
+                        ':hid' => $houseId,
+                        ':name' => $fullName,
+                        ':mobile' => $mobile,
+                        ':email' => $email,
+                        ':username' => $username,
+                        ':pass' => $hashed,
+                        ':jdate' => $joiningDate,
+                        ':bg' => $bloodGroup,
+                        ':ldate_don' => $lastDonationDate,
+                        ':em' => $emergencyContact,
+                        ':ob' => $openingBalance,
+                        ':status' => $status
+                    ]);
+                    $newId = $db->lastInsertId();
+                    ActivityLogger::log('member_create_global', 'users', null, ['user_id' => $newId, 'house_id' => $houseId]);
+                    $message = 'নতুন মেস সদস্য <strong>' . Security::sanitize($fullName) . '</strong> সফলভাবে যুক্ত করা হয়েছে।';
+                }
+            }
+        } elseif ($action === 'reset_password') {
+            $targetUserId = (int)($_POST['target_user_id'] ?? 0);
+            $newPassword = $_POST['new_password'] ?? '';
+            $confirmPassword = $_POST['confirm_password'] ?? '';
+
+            if ($targetUserId <= 0 || empty($newPassword)) {
+                $error = 'নতুন পাসওয়ার্ড প্রদান করুন।';
+            } elseif ($newPassword !== $confirmPassword) {
+                $error = 'পাসওয়ার্ড দুটি হুবহু মেলেনি।';
+            } else {
+                $hashed = Security::hashPassword($newPassword);
+                $stmtPass = $db->prepare("UPDATE users SET password = :pass WHERE id = :uid");
+                $stmtPass->execute([':pass' => $hashed, ':uid' => $targetUserId]);
+
+                ActivityLogger::log('super_admin_reset_password', 'users', null, ['target_user' => $targetUserId]);
+                $message = 'মেম্বারের পাসওয়ার্ড সফলভাবে আপডেট করা হয়েছে।';
+            }
         }
     }
 }
@@ -69,7 +127,7 @@ $stmt = $db->prepare($query);
 $stmt->execute($params);
 $members = $stmt->fetchAll();
 
-$houses = $db->query("SELECT id, name FROM houses ORDER BY name ASC")->fetchAll();
+$houses = $db->query("SELECT id, name FROM houses WHERE status = 'active' ORDER BY name ASC")->fetchAll();
 $csrfToken = Security::generateCsrfToken();
 
 require_once ROOT_PATH . '/includes/header.php';
@@ -83,8 +141,11 @@ require_once ROOT_PATH . '/includes/sidebar.php';
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
                 <h3 class="fw-bold mb-1"><i class="fas fa-users text-primary me-2"></i>সকল সদস্যের তালিকা</h3>
-                <p class="text-muted small mb-0">সকল মেসের মেম্বারদের তথ্য, পাসওয়ার্ড রিসেট এবং ১-ক্লিকে পোর্টাল অটো লগইন</p>
+                <p class="text-muted small mb-0">যেকোনো হাউসের জন্য নতুন মেম্বার যুক্ত করুন, পাসওয়ার্ড রিসেট ও পোর্টাল অটো লগইন</p>
             </div>
+            <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addSystemMemberModal">
+                <i class="fas fa-user-plus me-1"></i> নতুন মেম্বার যুক্ত করুন
+            </button>
         </div>
 
         <?php if ($message): ?>
@@ -141,7 +202,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                     </thead>
                     <tbody>
                         <?php if (empty($members)): ?>
-                            <tr><td colspan="8" class="text-center py-4 text-muted">কোনো সদস্য পাওয়া যায়নি।</td></tr>
+                            <tr><td colspan="8" class="text-center py-4 text-muted">কোনো সদস্য পাওয়া যায়নি। নতুন সদস্য যুক্ত করতে ওপরের বাটনে চাপ দিন।</td></tr>
                         <?php else: ?>
                             <?php foreach ($members as $idx => $m): ?>
                                 <tr>
@@ -155,7 +216,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                     <td class="text-center">
                                         <div class="d-flex justify-content-center gap-2">
                                             <button class="btn btn-sm btn-outline-warning text-dark fw-bold" data-bs-toggle="modal" data-bs-target="#resetPassModal<?php echo $m['id']; ?>" title="পাসওয়ার্ড পরিবর্তন করুন">
-                                                <i class="fas fa-key me-1"></i> পাসওয়ার্ড পরিবর্তন
+                                                <i class="fas fa-key me-1"></i> পাসওয়ার্ড রিসেট
                                             </button>
                                             <a href="<?php echo BASE_URL; ?>/admin/impersonate.php?action=start&user_id=<?php echo $m['id']; ?>" class="btn btn-sm btn-outline-primary fw-bold" title="মেম্বার পোর্টাল ১-ক্লিকে অটো লগইন করুন">
                                                 <i class="fas fa-sign-in-alt me-1"></i> অটো লগইন
@@ -174,7 +235,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                                 <input type="hidden" name="target_user_id" value="<?php echo $m['id']; ?>">
 
                                                 <div class="modal-header bg-warning text-dark py-3">
-                                                    <h5 class="modal-title fw-bold fs-6"><i class="fas fa-key me-1"></i>সদস্যের পাসওয়ার্ড পরিবর্তন (Super Admin)</h5>
+                                                    <h5 class="modal-title fw-bold fs-6"><i class="fas fa-key me-1"></i>সদস্যের পাসওয়ার্ড পরিবর্তন</h5>
                                                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                                 </div>
                                                 <div class="modal-body p-3">
@@ -203,6 +264,98 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                     </tbody>
                 </table>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Member for Any House Modal -->
+<div class="modal fade" id="addSystemMemberModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form action="members.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+                <input type="hidden" name="action" value="create_member">
+
+                <div class="modal-header bg-primary text-white py-3">
+                    <h5 class="modal-title fw-bold fs-6"><i class="fas fa-user-plus me-1"></i>নতুন মেস মেম্বার তৈরি করুন (সকল মেস)</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">মেস/হাউস নির্বাচন করুন <span class="text-danger">*</span></label>
+                        <select name="house_id" class="form-select form-select-sm" required>
+                            <option value="">-- মেস পছন্দ করুন --</option>
+                            <?php foreach ($houses as $h): ?>
+                                <option value="<?php echo $h['id']; ?>"><?php echo Security::sanitize($h['name']); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">সদস্যের নাম <span class="text-danger">*</span></label>
+                        <input type="text" name="full_name" class="form-control form-control-sm" required placeholder="e.g. মোঃ সাকিব হাসান">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">মোবাইল নম্বর <span class="text-danger">*</span></label>
+                            <input type="text" name="mobile" class="form-control form-control-sm" required placeholder="01700000000">
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">ইমেইল</label>
+                            <input type="email" name="email" class="form-control form-control-sm" placeholder="member@example.com">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">ইউজারনেম <span class="text-danger">*</span></label>
+                            <input type="text" name="username" class="form-control form-control-sm" required placeholder="sakib_01">
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">পাসওয়ার্ড <span class="text-danger">*</span></label>
+                            <input type="password" name="password" class="form-control form-control-sm" required placeholder="******">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1 text-danger"><i class="fas fa-tint me-1"></i> রক্তের গ্রুপ</label>
+                            <select name="blood_group" class="form-select form-select-sm">
+                                <option value="">-- সিলেক্ট করুন --</option>
+                                <option value="A+">A+</option><option value="A-">A-</option>
+                                <option value="B+">B+</option><option value="B-">B-</option>
+                                <option value="O+">O+</option><option value="O-">O-</option>
+                                <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">সর্বশেষ রক্তদানের তারিখ</label>
+                            <input type="date" name="last_donation_date" class="form-control form-control-sm">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">যোগদানের তারিখ</label>
+                            <input type="date" name="joining_date" class="form-control form-control-sm" value="<?php echo date('Y-m-d'); ?>" required>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">ওপেনিং ব্যালেন্স (৳)</label>
+                            <input type="number" step="0.01" name="opening_balance" class="form-control form-control-sm" value="0.00">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small mb-1">জরুরি যোগাযোগ (Emergency Contact)</label>
+                        <input type="text" name="emergency_contact" class="form-control form-control-sm" placeholder="অভিভাবকের নাম ও ফোন">
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-user-plus me-1"></i> সদস্য তৈরি করুন</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
