@@ -1,4 +1,4 @@
-/* Smart House & Mess Management System - Modern Fluid Auto-Adjust SaaS Layout */
+/* Smart House & Mess Management System - Enterprise SaaS Responsive Layout */
 @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
 
 :root {
@@ -14,12 +14,9 @@
     --danger-light: #fef2f2;
     --info-color: #06b6d4;
     --info-light: #ecfeff;
-    --sidebar-width: 250px;
+    --sidebar-width: 260px;
     --topbar-height: 60px;
-    --card-radius: 16px;
-    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
-    --shadow-md: 0 6px 20px rgba(149, 157, 165, 0.08);
-    --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.1);
+    --card-radius: 14px;
 }
 
 *, *::before, *::after {
@@ -33,28 +30,32 @@ html, body {
     overflow-x: hidden;
     font-family: 'Hind Siliguri', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: #f8fafc;
-    color: #1e293b;
+    color: #0f172a;
     min-height: 100vh;
     font-size: 0.92rem;
     line-height: 1.5;
 }
 
-/* Sidebar Navigation */
+/* Outer Flex Container */
+.d-flex {
+    width: 100%;
+    min-height: 100vh;
+}
+
+/* Sidebar Navigation (Fixed 260px Left) */
 #sidebar {
     width: var(--sidebar-width);
     position: fixed;
     top: 0;
     left: 0;
     height: 100vh;
-    max-height: 100vh;
     z-index: 1040;
     background: #0f172a;
     color: #f8fafc;
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
+    display: flex;
+    flex-direction: column;
 }
 
 #sidebar .sidebar-header {
@@ -72,7 +73,6 @@ html, body {
     display: flex;
     align-items: center;
     gap: 12px;
-    letter-spacing: 0.3px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -80,35 +80,33 @@ html, body {
 
 #sidebar .nav {
     padding: 14px 10px;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    flex: 1 1 auto;
-    display: flex !important;
-    flex-direction: column !important;
-    flex-wrap: nowrap !important;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
 }
 
 #sidebar .nav-item {
     margin-bottom: 4px;
     width: 100%;
-    flex-shrink: 0 !important;
 }
 
 #sidebar .nav-link {
     color: #94a3b8;
     padding: 11px 14px;
-    border-radius: 12px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     gap: 12px;
     font-size: 0.92rem;
     font-weight: 500;
     transition: all 0.2s ease;
-    white-space: nowrap !important;
-    overflow: hidden !important;
+    white-space: nowrap;
+    overflow: hidden;
     text-overflow: ellipsis;
     width: 100%;
-    flex-wrap: nowrap !important;
 }
 
 #sidebar .nav-link:hover {
@@ -151,31 +149,22 @@ html, body {
     display: none;
 }
 
-/* Main Layout Wrapper */
-.d-flex {
-    width: 100%;
-    min-height: 100vh;
-}
-
-/* Content Area - Fluid 100% Auto-Adjust Workspace */
+/* Main Content Workspace (Fluid Auto-Adjusting Native Block) */
 #content {
     margin-left: var(--sidebar-width);
+    width: auto;
     min-height: 100vh;
-    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    display: block !important;
-    width: calc(100% - var(--sidebar-width)) !important;
-    max-width: 100%;
-    overflow-x: hidden;
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background-color: #f8fafc;
 }
 
-/* Desktop Sidebar Collapse Toggle Mode */
+/* Desktop Collapse State */
 @media (min-width: 992px) {
     body.sidebar-collapsed #sidebar {
         transform: translateX(-100%);
     }
     body.sidebar-collapsed #content {
         margin-left: 0 !important;
-        width: 100% !important;
     }
 }
 
@@ -192,7 +181,6 @@ html, body {
     top: 0;
     z-index: 1020;
     width: 100%;
-    margin-bottom: 0 !important;
 }
 
 /* User Avatar Circle Badge */
@@ -215,57 +203,46 @@ html, body {
     color: #ffffff !important;
 }
 
-/* Fluid Container Padding */
+/* Container Padding */
 .container-fluid {
-    width: 100% !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-    padding: 24px !important;
-    margin: 0 !important;
-    display: block !important;
+    padding: 20px 24px !important;
+    width: 100%;
 }
 
-/* Card Design */
+/* Cards */
 .card {
-    border: none;
+    border: 1px solid #e2e8f0;
     border-radius: var(--card-radius);
-    box-shadow: var(--shadow-md);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     background: #ffffff;
-    width: 100%;
-    max-width: 100%;
-    word-wrap: break-word;
     margin-bottom: 16px;
 }
 
 .card-header {
     border-bottom: 1px solid #f1f5f9;
     background: transparent;
-    padding: 16px 22px;
+    padding: 16px 20px;
 }
 
 .card-body {
-    padding: 22px;
+    padding: 20px;
 }
 
-/* Soft Pastel Metric Stat Cards */
+/* Metric Stat Cards */
 .stat-card {
-    border: 1px solid rgba(226, 232, 240, 0.8);
+    border: 1px solid #e2e8f0;
     border-radius: var(--card-radius);
-    box-shadow: var(--shadow-sm);
-    padding: 18px 20px !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    background: #ffffff;
+    padding: 18px 20px;
     position: relative;
     overflow: hidden;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .stat-card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
 }
 
 .stat-icon {
@@ -273,7 +250,7 @@ html, body {
     height: 48px;
     min-width: 48px;
     min-height: 48px;
-    border-radius: 14px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -287,17 +264,16 @@ html, body {
 .bg-success-soft { background: #f0fdf4 !important; color: #10b981 !important; border: 1px solid #dcfce7 !important; }
 .bg-danger-soft { background: #fef2f2 !important; color: #ef4444 !important; border: 1px solid #fee2e2 !important; }
 
-/* 4px Border-Start Financial Stat Cards */
 .border-start-4 {
     border-left-width: 4px !important;
 }
 
 /* Buttons */
 .btn {
-    border-radius: 10px;
+    border-radius: 8px;
     font-weight: 600;
-    padding: 9px 18px;
-    min-height: 40px;
+    padding: 8px 16px;
+    min-height: 38px;
     font-size: 0.9rem;
     display: inline-flex;
     align-items: center;
@@ -310,13 +286,13 @@ html, body {
     padding: 5px 12px;
     font-size: 0.85rem;
     min-height: 32px;
-    border-radius: 8px;
+    border-radius: 6px;
 }
 
 .btn-primary {
     background: #2563eb;
     border: none;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
     color: #ffffff;
 }
 
@@ -328,27 +304,25 @@ html, body {
 .btn-success {
     background: #10b981;
     border: none;
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2);
     color: #ffffff;
 }
 
 .btn-danger {
     background: #ef4444;
     border: none;
-    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+    box-shadow: 0 4px 10px rgba(239, 68, 68, 0.2);
     color: #ffffff;
 }
 
-/* Form Controls & Inputs */
+/* Form Controls */
 .form-control, .form-select {
-    border-radius: 10px;
+    border-radius: 8px;
     border: 1px solid #cbd5e1;
-    padding: 9px 15px;
+    padding: 8px 14px;
     font-size: 0.92rem;
-    min-height: 42px;
+    min-height: 40px;
     width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
     transition: all 0.2s ease;
     background-color: #ffffff;
 }
@@ -360,16 +334,15 @@ html, body {
 
 /* Badges */
 .badge {
-    padding: 6px 12px;
+    padding: 5px 10px;
     font-weight: 600;
     font-size: 0.8rem;
-    border-radius: 8px;
-    letter-spacing: 0.2px;
+    border-radius: 6px;
     display: inline-block;
     white-space: nowrap;
 }
 
-/* Responsive Table Design */
+/* Tables */
 .table-responsive {
     border-radius: var(--card-radius);
     overflow-x: auto;
@@ -394,11 +367,11 @@ html, body {
     text-transform: uppercase;
     letter-spacing: 0.4px;
     border-bottom: 2px solid #e2e8f0;
-    padding: 14px 18px;
+    padding: 12px 16px;
 }
 
 .table td {
-    padding: 14px 18px;
+    padding: 12px 16px;
     font-size: 0.9rem;
     vertical-align: middle;
     border-bottom: 1px solid #f1f5f9;
@@ -408,7 +381,7 @@ html, body {
     background-color: #f8fafc;
 }
 
-/* Modals & Z-Index */
+/* Modals & Layering */
 .modal-backdrop {
     z-index: 1050 !important;
 }
@@ -420,25 +393,25 @@ html, body {
 .modal-content {
     border-radius: var(--card-radius);
     border: none;
-    box-shadow: var(--shadow-lg);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
     overflow: hidden;
 }
 
 .modal-header {
     border-bottom: 1px solid #f1f5f9;
-    padding: 18px 22px;
+    padding: 16px 20px;
 }
 
 .modal-body {
-    padding: 22px;
+    padding: 20px;
 }
 
 .modal-footer {
     border-top: 1px solid #f1f5f9;
-    padding: 14px 22px;
+    padding: 12px 20px;
 }
 
-/* Print Styling for 1 Page PDF Export */
+/* Print Styling */
 @media print {
     @page {
         size: A4 portrait;
@@ -471,21 +444,7 @@ html, body {
     }
 }
 
-/* ------------------------------------------------------------- */
-/* RESPONSIVE BREAKPOINTS (Mobile, Tablet, Laptop)              */
-/* ------------------------------------------------------------- */
-
-/* Laptops & Tablets (Max 1199px) */
-@media (max-width: 1199.98px) {
-    .container-fluid {
-        padding: 20px !important;
-    }
-    .card-body, .modal-body {
-        padding: 20px;
-    }
-}
-
-/* Tablets & Mobile Screens (Max 991.98px) */
+/* Responsive Media Queries */
 @media (max-width: 991.98px) {
     #sidebar {
         transform: translateX(-100%);
@@ -503,43 +462,17 @@ html, body {
     .top-navbar {
         padding: 0 16px;
     }
-}
-
-/* Small Tablets & Large Phones (Max 767.98px) */
-@media (max-width: 767.98px) {
-    .top-navbar {
-        height: 56px;
-    }
-    .card-header, .card-body, .modal-body, .modal-header, .modal-footer {
-        padding: 16px;
-    }
-    .stat-card {
-        padding: 14px;
-    }
-    .stat-icon {
-        width: 42px;
-        height: 42px;
-        font-size: 1.1rem;
-    }
-    .d-flex.justify-content-between.align-items-center {
-        flex-wrap: wrap;
-        gap: 10px;
+    .container-fluid {
+        padding: 16px !important;
     }
 }
 
-/* Small Phones (< 576px) */
 @media (max-width: 575.98px) {
     body {
         font-size: 0.88rem;
     }
     .container-fluid {
         padding: 12px !important;
-    }
-    h3 {
-        font-size: 1.25rem;
-    }
-    h5 {
-        font-size: 1rem;
     }
     .btn {
         width: 100%;
@@ -548,16 +481,5 @@ html, body {
     .btn-group, .d-flex.gap-2 {
         flex-direction: column;
         width: 100%;
-    }
-    .modal-dialog {
-        margin: 10px;
-        max-width: 95%;
-    }
-    .nav-pills {
-        flex-direction: column;
-    }
-    .nav-pills .nav-link {
-        text-align: center;
-        margin-bottom: 6px;
     }
 }
