@@ -1,4 +1,4 @@
-/* Smart House & Mess Management System - Ultra Modern Responsive UI Stylesheet */
+/* Smart House & Mess Management System - Ultra Modern Fully Responsive UI Stylesheet */
 @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
 
 :root {
@@ -25,12 +25,19 @@
     --shadow-lg: 0 15px 35px rgba(0, 0, 0, 0.12);
 }
 
-body {
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
     font-family: 'Hind Siliguri', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: #f8fafc;
     color: #1e293b;
     min-height: 100vh;
-    overflow-x: hidden;
     line-height: 1.6;
 }
 
@@ -51,13 +58,13 @@ body {
 }
 
 #sidebar .sidebar-header {
-    padding: 20px 20px;
+    padding: 20px;
     background: rgba(15, 23, 42, 0.95);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 #sidebar .sidebar-brand {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 700;
     color: #38bdf8;
     text-decoration: none;
@@ -65,6 +72,9 @@ body {
     align-items: center;
     gap: 12px;
     letter-spacing: 0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 #sidebar .nav {
@@ -75,18 +85,24 @@ body {
 
 #sidebar .nav-item {
     margin-bottom: 4px;
+    width: 100%;
 }
 
 #sidebar .nav-link {
     color: #94a3b8;
-    padding: 12px 16px;
+    padding: 12px 14px;
     border-radius: 12px;
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     font-size: 0.95rem;
     font-weight: 500;
     transition: all 0.2s ease;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+    flex-wrap: nowrap;
 }
 
 #sidebar .nav-link:hover {
@@ -105,7 +121,16 @@ body {
 #sidebar .nav-link i {
     font-size: 1.15rem;
     width: 24px;
+    min-width: 24px;
     text-align: center;
+    flex-shrink: 0;
+}
+
+#sidebar .nav-link span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex-grow: 1;
 }
 
 /* Sidebar Backdrop Overlay for Mobile & Tablet */
@@ -121,6 +146,12 @@ body {
     display: none;
 }
 
+/* Main Layout Wrapper */
+.d-flex {
+    width: 100%;
+    min-height: 100vh;
+}
+
 /* Content Area */
 #content {
     margin-left: var(--sidebar-width);
@@ -128,7 +159,9 @@ body {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     display: flex;
     flex-direction: column;
-    width: 100%;
+    width: calc(100% - var(--sidebar-width));
+    max-width: 100%;
+    overflow-x: hidden;
 }
 
 /* Top Navbar */
@@ -144,6 +177,15 @@ body {
     position: sticky;
     top: 0;
     z-index: 1020;
+    width: 100%;
+}
+
+/* Container & Grid Adjustments */
+.container-fluid {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 24px !important;
 }
 
 /* Modern Card Design */
@@ -152,6 +194,9 @@ body {
     border-radius: var(--card-radius);
     box-shadow: var(--shadow-md);
     background: #ffffff;
+    width: 100%;
+    max-width: 100%;
+    word-wrap: break-word;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -174,6 +219,11 @@ body {
     padding: 20px;
     position: relative;
     overflow: hidden;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     transition: all 0.3s ease;
 }
 
@@ -183,13 +233,13 @@ body {
 }
 
 .stat-icon {
-    width: 50px;
-    height: 50px;
+    width: 48px;
+    height: 48px;
     border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.4rem;
+    font-size: 1.3rem;
     flex-shrink: 0;
 }
 
@@ -199,20 +249,21 @@ body {
 .bg-danger-soft { background: var(--danger-light); color: var(--danger-color); }
 .bg-info-soft { background: var(--info-light); color: var(--info-color); }
 
-/* Buttons & Touch Target Optimization */
+/* Buttons & Touch Accessibility */
 .btn {
     border-radius: 10px;
     font-weight: 600;
-    padding: 10px 20px;
+    padding: 10px 18px;
     min-height: 42px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     transition: all 0.2s ease;
+    white-space: nowrap;
 }
 
 .btn-sm {
-    padding: 6px 14px;
+    padding: 6px 12px;
     font-size: 0.875rem;
     min-height: 36px;
     border-radius: 8px;
@@ -253,6 +304,9 @@ body {
     padding: 10px 16px;
     font-size: 0.95rem;
     min-height: 44px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
     transition: all 0.2s ease;
 }
 
@@ -267,12 +321,16 @@ body {
     font-weight: 600;
     border-radius: 8px;
     letter-spacing: 0.2px;
+    display: inline-block;
+    white-space: nowrap;
 }
 
 /* Responsive Table Wrapper */
 .table-responsive {
     border-radius: var(--card-radius);
     overflow-x: auto;
+    width: 100%;
+    display: block;
     background: #ffffff;
     box-shadow: var(--shadow-sm);
     -webkit-overflow-scrolling: touch;
@@ -280,6 +338,7 @@ body {
 
 .table {
     margin-bottom: 0;
+    width: 100%;
     white-space: nowrap;
 }
 
@@ -368,10 +427,10 @@ body {
 }
 
 /* ------------------------------------------------------------- */
-/* RESPONSIVE MEDIA QUERIES (Phone, Tablet, Laptop)              */
+/* RESPONSIVE BREAKPOINTS (Mobile, Tablet, Laptop & Zoom)        */
 /* ------------------------------------------------------------- */
 
-/* Laptops & Large Tablets (Max 1199px) */
+/* Laptops & Tablets (Max 1199px) */
 @media (max-width: 1199.98px) {
     .container-fluid {
         padding: 20px !important;
@@ -381,7 +440,7 @@ body {
     }
 }
 
-/* Tablets & Mobile Devices (Max 991.98px) */
+/* Tablets & Mobile Screens (Max 991.98px) */
 @media (max-width: 991.98px) {
     #sidebar {
         transform: translateX(-100%);
@@ -432,10 +491,10 @@ body {
         padding: 12px !important;
     }
     h3 {
-        font-size: 1.35rem;
+        font-size: 1.3rem;
     }
     h5 {
-        font-size: 1.1rem;
+        font-size: 1.05rem;
     }
     .btn {
         width: 100%;
