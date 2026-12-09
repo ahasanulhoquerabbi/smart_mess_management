@@ -1,6 +1,6 @@
 <?php
 /**
- * Top Navbar Component with Always Visible Hamburger Sidebar Toggle & User Avatar
+ * Top Navbar Component with Dynamic User Avatar Synchronization
  * Smart House & Mess Management System
  */
 
@@ -13,16 +13,14 @@ $userId = AuthHelper::getUserId();
 $houseId = AuthHelper::getHouseId();
 $unreadNotifications = NotificationHelper::getUserUnreadCount($userId, $houseId);
 
-// Fetch user profile image
+// Dynamically fetch up-to-date user profile image from Database
 $userProfileImg = null;
 if ($userId > 0) {
-    if (!isset($_SESSION['profile_image'])) {
-        $db = Database::getInstance();
-        $stmtUserImg = $db->prepare("SELECT profile_image FROM users WHERE id = :uid");
-        $stmtUserImg->execute([':uid' => $userId]);
-        $_SESSION['profile_image'] = $stmtUserImg->fetchColumn() ?: '';
-    }
-    $userProfileImg = $_SESSION['profile_image'];
+    $db = Database::getInstance();
+    $stmtUserImg = $db->prepare("SELECT profile_image FROM users WHERE id = :uid");
+    $stmtUserImg->execute([':uid' => $userId]);
+    $userProfileImg = $stmtUserImg->fetchColumn() ?: '';
+    $_SESSION['profile_image'] = $userProfileImg;
 }
 ?>
 

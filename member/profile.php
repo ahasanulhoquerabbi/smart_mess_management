@@ -59,6 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($profileImageName) {
                     $sql .= ", profile_image = :img";
                     $params[':img'] = $profileImageName;
+                    $_SESSION['profile_image'] = $profileImageName; // Instantly sync top navbar avatar in session
                 }
 
                 $sql .= " WHERE id = :uid";
@@ -102,6 +103,9 @@ $stmtUser = $db->prepare("SELECT u.*, h.name as house_name FROM users u LEFT JOI
 $stmtUser->execute([':uid' => $userId]);
 $user = $stmtUser->fetch();
 
+// Ensure session profile image is up to date
+$_SESSION['profile_image'] = $user['profile_image'] ?? '';
+
 $csrfToken = Security::generateCsrfToken();
 
 require_once ROOT_PATH . '/includes/header.php';
@@ -111,8 +115,8 @@ require_once ROOT_PATH . '/includes/sidebar.php';
 <div id="content" class="flex-grow-1">
     <?php require_once ROOT_PATH . '/includes/navbar.php'; ?>
 
-    <div class="container-fluid p-4">
-        <div class="d-flex align-items-center justify-content-between mb-4">
+    <div class="container-fluid p-3">
+        <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
                 <h3 class="fw-bold mb-1"><i class="fas fa-id-card text-primary me-2"></i>আমার প্রোফাইল & ব্লাড ডোনার বিবরণ</h3>
                 <p class="text-muted small mb-0">ব্যক্তিগত তথ্য, ছবি, রক্তের গ্রুপ ও রক্তদানের ইতিহাস আপডেট করুন</p>
@@ -120,27 +124,27 @@ require_once ROOT_PATH . '/includes/sidebar.php';
         </div>
 
         <?php if ($message): ?>
-            <div class="alert alert-success alert-dismissible fade show"><i class="fas fa-check-circle me-1"></i> <?php echo $message; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            <div class="alert alert-success alert-dismissible fade show mb-3 py-2"><i class="fas fa-check-circle me-1"></i> <?php echo $message; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
         <?php endif; ?>
         <?php if ($error): ?>
-            <div class="alert alert-danger alert-dismissible fade show"><i class="fas fa-times-circle me-1"></i> <?php echo $error; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            <div class="alert alert-danger alert-dismissible fade show mb-3 py-2"><i class="fas fa-times-circle me-1"></i> <?php echo $error; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
         <?php endif; ?>
 
-        <div class="row g-4">
+        <div class="row g-3">
             <!-- Left Card: Profile Image & Donor Summary -->
             <div class="col-md-4">
-                <div class="card border-0 shadow-sm rounded-3 text-center p-4">
-                    <div class="position-relative d-inline-block mx-auto mb-3">
-                        <?php if (!empty($user['profile_image'])): ?>
-                            <img src="<?php echo BASE_URL . '/uploads/' . htmlspecialchars($user['profile_image']); ?>" class="rounded-circle img-thumbnail shadow-sm" style="width: 130px; height: 130px; object-fit: cover;">
+                <div class="card border-0 shadow-sm rounded-3 text-center p-3">
+                    <div class="position-relative d-inline-block mx-auto mb-2">
+                        <?php if (!empty($user['profile_image']) && file_exists(ROOT_PATH . '/uploads/' . $user['profile_image'])): ?>
+                            <img src="<?php echo BASE_URL . '/uploads/' . htmlspecialchars($user['profile_image']); ?>" class="rounded-circle img-thumbnail shadow-sm" style="width: 120px; height: 120px; object-fit: cover;">
                         <?php else: ?>
-                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 130px; height: 130px; font-size: 3.5rem; font-weight: 700;">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 120px; height: 120px; font-size: 3rem; font-weight: 700;">
                                 <?php echo mb_substr($user['full_name'], 0, 1); ?>
                             </div>
                         <?php endif; ?>
                     </div>
 
-                    <h4 class="fw-bold mb-1"><?php echo Security::sanitize($user['full_name']); ?></h4>
+                    <h4 class="fw-bold mb-1 fs-5"><?php echo Security::sanitize($user['full_name']); ?></h4>
                     <p class="text-muted small mb-2"><i class="fas fa-building me-1"></i> <?php echo Security::sanitize($user['house_name'] ?: 'সিস্টেম এডমিন'); ?></p>
 
                     <div class="d-flex justify-content-center gap-2 mb-3">
@@ -157,7 +161,6 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                             <?php
                                 if (!empty($user['last_donation_date'])) {
                                     echo FormatHelper::formatDate($user['last_donation_date']);
-                                    // Calculate months since last donation
                                     $months = (int)date_diff(date_create($user['last_donation_date']), date_create('now'))->format('%m');
                                     if ($months >= 3) {
                                         echo ' <span class="badge bg-success ms-1">রক্তদানে প্রস্তুত</span>';
@@ -176,41 +179,41 @@ require_once ROOT_PATH . '/includes/sidebar.php';
             <!-- Right Column: Profile Update & Password Change Forms -->
             <div class="col-md-8">
                 <!-- Profile Edit Form -->
-                <div class="card border-0 shadow-sm rounded-3 mb-4">
-                    <div class="card-header bg-white py-3">
-                        <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-user-edit me-2"></i>প্রোফাইল ও রক্তদান তথ্য আপডেট</h5>
+                <div class="card border-0 shadow-sm rounded-3 mb-3">
+                    <div class="card-header bg-white py-2">
+                        <h5 class="fw-bold mb-0 text-primary fs-6"><i class="fas fa-user-edit me-2"></i>প্রোফাইল ও রক্তদান তথ্য আপডেট</h5>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body p-3">
                         <form action="profile.php" method="POST" enctype="multipart/form-data">
                             <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
                             <input type="hidden" name="action_type" value="profile_update">
 
                             <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">পুরো নাম <span class="text-danger">*</span></label>
-                                    <input type="text" name="full_name" class="form-control" value="<?php echo Security::sanitize($user['full_name']); ?>" required>
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label fw-bold small mb-1">পুরো নাম <span class="text-danger">*</span></label>
+                                    <input type="text" name="full_name" class="form-control form-control-sm" value="<?php echo Security::sanitize($user['full_name']); ?>" required>
                                 </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">মোবাইল নম্বর <span class="text-danger">*</span></label>
-                                    <input type="text" name="mobile" class="form-control" value="<?php echo Security::sanitize($user['mobile']); ?>" required>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">ইমেইল এড্রেস</label>
-                                    <input type="email" name="email" class="form-control" value="<?php echo Security::sanitize($user['email']); ?>">
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">প্রোফাইল ছবি পছন্দ করুন (Max 1MB)</label>
-                                    <input type="file" name="profile_image" class="form-control" accept="image/*">
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label fw-bold small mb-1">মোবাইল নম্বর <span class="text-danger">*</span></label>
+                                    <input type="text" name="mobile" class="form-control form-control-sm" value="<?php echo Security::sanitize($user['mobile']); ?>" required>
                                 </div>
                             </div>
 
                             <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold text-danger"><i class="fas fa-tint me-1"></i> রক্তের গ্রুপ (Blood Group)</label>
-                                    <select name="blood_group" class="form-select">
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label fw-bold small mb-1">ইমেইল এড্রেস</label>
+                                    <input type="email" name="email" class="form-control form-control-sm" value="<?php echo Security::sanitize($user['email']); ?>">
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label fw-bold small mb-1">প্রোফাইল ছবি পছন্দ করুন (Max 1MB)</label>
+                                    <input type="file" name="profile_image" class="form-control form-control-sm" accept="image/*">
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label fw-bold small mb-1 text-danger"><i class="fas fa-tint me-1"></i> রক্তের গ্রুপ (Blood Group)</label>
+                                    <select name="blood_group" class="form-select form-select-sm">
                                         <option value="">-- রক্তের গ্রুপ সিলেক্ট করুন --</option>
                                         <?php
                                             $bGroups = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
@@ -221,49 +224,49 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                         ?>
                                     </select>
                                 </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold"><i class="fas fa-calendar-alt me-1"></i> সর্বশেষ রক্তদানের তারিখ</label>
-                                    <input type="date" name="last_donation_date" class="form-control" value="<?php echo $user['last_donation_date']; ?>">
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label fw-bold small mb-1"><i class="fas fa-calendar-alt me-1"></i> সর্বশেষ রক্তদানের তারিখ</label>
+                                    <input type="date" name="last_donation_date" class="form-control form-control-sm" value="<?php echo $user['last_donation_date']; ?>">
                                 </div>
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label fw-bold">জরুরি যোগাযোগ (Emergency Contact)</label>
-                                <input type="text" name="emergency_contact" class="form-control" value="<?php echo Security::sanitize($user['emergency_contact'] ?? ''); ?>" placeholder="অভিভাবক/বন্ধুর নাম ও নম্বর">
+                                <label class="form-label fw-bold small mb-1">জরুরি যোগাযোগ (Emergency Contact)</label>
+                                <input type="text" name="emergency_contact" class="form-control form-control-sm" value="<?php echo Security::sanitize($user['emergency_contact'] ?? ''); ?>" placeholder="অভিভাবক/বন্ধুর নাম ও নম্বর">
                             </div>
 
-                            <button type="submit" class="btn btn-primary px-4"><i class="fas fa-save me-1"></i> প্রোফাইল সেভ করুন</button>
+                            <button type="submit" class="btn btn-primary btn-sm px-4"><i class="fas fa-save me-1"></i> প্রোফাইল সেভ করুন</button>
                         </form>
                     </div>
                 </div>
 
                 <!-- Password Change Form -->
                 <div class="card border-0 shadow-sm rounded-3">
-                    <div class="card-header bg-white py-3">
-                        <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-key me-2"></i>পাসওয়ার্ড সিকিউরিটি</h5>
+                    <div class="card-header bg-white py-2">
+                        <h5 class="fw-bold mb-0 text-primary fs-6"><i class="fas fa-key me-2"></i>পাসওয়ার্ড সিকিউরিটি</h5>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body p-3">
                         <form action="profile.php" method="POST">
                             <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
                             <input type="hidden" name="action_type" value="password_change">
 
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">বর্তমান পাসওয়ার্ড <span class="text-danger">*</span></label>
-                                <input type="password" name="current_password" class="form-control" required placeholder="******">
+                            <div class="mb-2">
+                                <label class="form-label fw-bold small mb-1">বর্তমান পাসওয়ার্ড <span class="text-danger">*</span></label>
+                                <input type="password" name="current_password" class="form-control form-control-sm" required placeholder="******">
                             </div>
 
                             <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">নতুন পাসওয়ার্ড <span class="text-danger">*</span></label>
-                                    <input type="password" name="new_password" class="form-control" required placeholder="******">
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label fw-bold small mb-1">নতুন পাসওয়ার্ড <span class="text-danger">*</span></label>
+                                    <input type="password" name="new_password" class="form-control form-control-sm" required placeholder="******">
                                 </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-bold">নতুন পাসওয়ার্ড পুনরায় নিশ্চিত করুন <span class="text-danger">*</span></label>
-                                    <input type="password" name="confirm_password" class="form-control" required placeholder="******">
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label fw-bold small mb-1">নতুন পাসওয়ার্ড পুনরায় নিশ্চিত করুন <span class="text-danger">*</span></label>
+                                    <input type="password" name="confirm_password" class="form-control form-control-sm" required placeholder="******">
                                 </div>
                             </div>
 
-                            <button type="submit" class="btn btn-outline-primary px-4"><i class="fas fa-shield-alt me-1"></i> পাসওয়ার্ড পরিবর্তন করুন</button>
+                            <button type="submit" class="btn btn-outline-primary btn-sm px-4"><i class="fas fa-shield-alt me-1"></i> পাসওয়ার্ড পরিবর্তন করুন</button>
                         </form>
                     </div>
                 </div>
