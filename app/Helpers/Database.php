@@ -1,6 +1,6 @@
 <?php
 /**
- * Database Singleton Helper
+ * Database Singleton Helper with Automatic Live Schema Synchronization
  * Smart House & Mess Management System
  */
 
@@ -36,6 +36,7 @@ class Database {
             try {
                 self::$instance = new PDO($dsn, DB_USER, DB_PASS, $options);
                 self::$instance->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
+                self::autoSyncSchema(self::$instance);
             } catch (PDOException $e) {
                 $installerUrl = defined('BASE_URL') ? BASE_URL . "/installation/index.php" : "installation/index.php";
                 die("<div style='padding:40px; font-family:sans-serif; color:#721c24; background:#f8d7da; border:1px solid #f5c6cb; border-radius:8px; margin:50px auto; max-width:650px;'>
@@ -47,5 +48,26 @@ class Database {
             }
         }
         return self::$instance;
+    }
+
+    /**
+     * Auto Sync Live Database Tables Schema
+     */
+    private static function autoSyncSchema(PDO $pdo): void {
+        try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `notices` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `house_id` INT NOT NULL,
+                `title` VARCHAR(255) NOT NULL,
+                `content` TEXT NOT NULL,
+                `notice_type` ENUM('info', 'warning', 'danger', 'success') DEFAULT 'info',
+                `is_active` TINYINT(1) DEFAULT 1,
+                `created_by` INT NOT NULL,
+                `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (`house_id`) REFERENCES `houses`(`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+        } catch (\Throwable $e) {
+            // Silently handle if table already exists or foreign key exists
+        }
     }
 }

@@ -36,8 +36,24 @@ $myDeposit = $myBal ? (float)$myBal['total_deposit'] : 0;
 $prevBal = $myBal ? (float)$myBal['previous_balance'] : 0;
 $finalBal = $myBal ? (float)$myBal['final_balance'] : 0;
 
-// Fetch Active Notices
-$notices = $db->query("SELECT n.*, u.full_name as author_name FROM notices n LEFT JOIN users u ON n.created_by = u.id WHERE n.house_id = {$houseId} AND n.is_active = 1 ORDER BY n.id DESC LIMIT 5")->fetchAll();
+// Fetch Active Notices with Failsafe Auto-Create Table
+$notices = [];
+try {
+    $notices = $db->query("SELECT n.*, u.full_name as author_name FROM notices n LEFT JOIN users u ON n.created_by = u.id WHERE n.house_id = {$houseId} AND n.is_active = 1 ORDER BY n.id DESC LIMIT 5")->fetchAll();
+} catch (\Throwable $e) {
+    $db->exec("CREATE TABLE IF NOT EXISTS `notices` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `house_id` INT NOT NULL,
+        `title` VARCHAR(255) NOT NULL,
+        `content` TEXT NOT NULL,
+        `notice_type` ENUM('info', 'warning', 'danger', 'success') DEFAULT 'info',
+        `is_active` TINYINT(1) DEFAULT 1,
+        `created_by` INT NOT NULL,
+        `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (`house_id`) REFERENCES `houses`(`id`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;");
+    $notices = [];
+}
 
 // Fetch Member's Daily Meal Trend for Chart.js
 $monthStart = $currentMonth . '-01';
