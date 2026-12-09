@@ -41,26 +41,29 @@ html, body {
     line-height: 1.6;
 }
 
-/* Sidebar Navigation */
+/* Sidebar Navigation (Strict Vertical No-Wrap Container) */
 #sidebar {
     width: var(--sidebar-width);
     position: fixed;
     top: 0;
     left: 0;
     height: 100vh;
+    max-height: 100vh;
     z-index: 1040;
     background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
     color: #f8fafc;
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
-    display: flex;
-    flex-direction: column;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
 }
 
 #sidebar .sidebar-header {
     padding: 20px;
     background: rgba(15, 23, 42, 0.95);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
 }
 
 #sidebar .sidebar-brand {
@@ -77,15 +80,21 @@ html, body {
     text-overflow: ellipsis;
 }
 
+/* Fix Bootstrap .nav flex-wrap issue */
 #sidebar .nav {
     padding: 15px 12px;
-    overflow-y: auto;
-    flex-grow: 1;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    flex: 1 1 auto;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
 }
 
 #sidebar .nav-item {
     margin-bottom: 4px;
     width: 100%;
+    flex-shrink: 0 !important;
 }
 
 #sidebar .nav-link {
@@ -98,11 +107,11 @@ html, body {
     font-size: 0.95rem;
     font-weight: 500;
     transition: all 0.2s ease;
-    white-space: nowrap;
-    overflow: hidden;
+    white-space: nowrap !important;
+    overflow: hidden !important;
     text-overflow: ellipsis;
     width: 100%;
-    flex-wrap: nowrap;
+    flex-wrap: nowrap !important;
 }
 
 #sidebar .nav-link:hover {
