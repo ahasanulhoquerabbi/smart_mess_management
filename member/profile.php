@@ -1,6 +1,6 @@
 <?php
 /**
- * User Profile & Blood Donor Information
+ * User Profile & Blood Donor Information with Strict Image Size Validation
  * Smart House & Mess Management System
  */
 
@@ -39,38 +39,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (empty($fullName) || empty($mobile)) {
                 $error = 'নাম ও মোবাইল নম্বর প্রদান করুন।';
             } else {
-                // Profile Image Upload
+                // Profile Image Upload Handling with Strict 1MB / 1024KB Validation
                 $profileImageName = null;
+                $uploadError = false;
+
                 if (isset($_FILES['profile_image']) && $_FILES['profile_image']['error'] === UPLOAD_ERR_OK) {
-                    $profileImageName = Security::uploadFile($_FILES['profile_image'], ROOT_PATH . '/uploads');
+                    if ($_FILES['profile_image']['size'] > 1048576) {
+                        $error = 'ছবিটির সাইজ ১ মেগাবাইটের (1MB / 1024KB) বেশি! অনুগ্রহ করে ১ মেগাবাইটের কম সাইজের ছবি আপলোড করুন।';
+                        $uploadError = true;
+                    } else {
+                        $profileImageName = Security::uploadFile($_FILES['profile_image'], ROOT_PATH . '/uploads');
+                        if (!$profileImageName) {
+                            $error = 'ছবিটি আপলোড করা সম্ভব হয়নি। সঠিক ফরম্যাটের ছবি (JPG, PNG, WEBP) নির্বাচন করুন।';
+                            $uploadError = true;
+                        }
+                    }
                 }
 
-                $sql = "UPDATE users SET full_name = :name, mobile = :mobile, email = :email, blood_group = :bg, last_donation_date = :ldate, emergency_contact = :em";
-                $params = [
-                    ':name' => $fullName,
-                    ':mobile' => $mobile,
-                    ':email' => $email,
-                    ':bg' => $bloodGroup,
-                    ':ldate' => $lastDonationDate,
-                    ':em' => $emergencyContact,
-                    ':uid' => $userId
-                ];
+                if (!$uploadError) {
+                    $sql = "UPDATE users SET full_name = :name, mobile = :mobile, email = :email, blood_group = :bg, last_donation_date = :ldate, emergency_contact = :em";
+                    $params = [
+                        ':name' => $fullName,
+                        ':mobile' => $mobile,
+                        ':email' => $email,
+                        ':bg' => $bloodGroup,
+                        ':ldate' => $lastDonationDate,
+                        ':em' => $emergencyContact,
+                        ':uid' => $userId
+                    ];
 
-                if ($profileImageName) {
-                    $sql .= ", profile_image = :img";
-                    $params[':img'] = $profileImageName;
-                    $_SESSION['profile_image'] = $profileImageName; // Instantly sync top navbar avatar in session
+                    if ($profileImageName) {
+                        $sql .= ", profile_image = :img";
+                        $params[':img'] = $profileImageName;
+                        $_SESSION['profile_image'] = $profileImageName;
+                    }
+
+                    $sql .= " WHERE id = :uid";
+                    $stmt = $db->prepare($sql);
+                    $stmt->execute($params);
+
+                    $_SESSION['user_fullname'] = $fullName;
+
+                    ActivityLogger::log('profile_update', 'users', null, ['user_id' => $userId]);
+                    $message = 'প্রোফাইল ও রক্তদানের তথ্য সফলভাবে আপডেট করা হয়েছে।';
                 }
-
-                $sql .= " WHERE id = :uid";
-                $stmt = $db->prepare($sql);
-                $stmt->execute($params);
-
-                // Update session full name
-                $_SESSION['user_fullname'] = $fullName;
-
-                ActivityLogger::log('profile_update', 'users', null, ['user_id' => $userId]);
-                $message = 'প্রোফাইল ও রক্তদানের তথ্য সফলভাবে আপডেট করা হয়েছে।';
             }
         } elseif ($actionType === 'password_change') {
             $currentPass = $_POST['current_password'] ?? '';
@@ -103,7 +115,6 @@ $stmtUser = $db->prepare("SELECT u.*, h.name as house_name FROM users u LEFT JOI
 $stmtUser->execute([':uid' => $userId]);
 $user = $stmtUser->fetch();
 
-// Ensure session profile image is up to date
 $_SESSION['profile_image'] = $user['profile_image'] ?? '';
 
 $csrfToken = Security::generateCsrfToken();
@@ -119,7 +130,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
                 <h3 class="fw-bold mb-1"><i class="fas fa-id-card text-primary me-2"></i>আমার প্রোফাইল & ব্লাড ডোনার বিবরণ</h3>
-                <p class="text-muted small mb-0">ব্যক্তিগত তথ্য, ছবি, রক্তের গ্রুপ ও রক্তদানের ইতিহাস আপডেট করুন</p>
+                <p class="text-muted small mb-0">ব্যক্তিগত তথ্য, ছবি (সর্বোচ্চ ১ মেগাবাইট / 1MB), রক্তের গ্রুপ ও ইতিহাস আপডেট করুন</p>
             </div>
         </div>
 
@@ -184,7 +195,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                         <h5 class="fw-bold mb-0 text-primary fs-6"><i class="fas fa-user-edit me-2"></i>প্রোফাইল ও রক্তদান তথ্য আপডেট</h5>
                     </div>
                     <div class="card-body p-3">
-                        <form action="profile.php" method="POST" enctype="multipart/form-data">
+                        <form action="profile.php" method="POST" enctype="multipart/form-data" id="profileForm">
                             <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
                             <input type="hidden" name="action_type" value="profile_update">
 
@@ -205,8 +216,8 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                     <input type="email" name="email" class="form-control form-control-sm" value="<?php echo Security::sanitize($user['email']); ?>">
                                 </div>
                                 <div class="col-md-6 mb-2">
-                                    <label class="form-label fw-bold small mb-1">প্রোফাইল ছবি পছন্দ করুন (Max 1MB)</label>
-                                    <input type="file" name="profile_image" class="form-control form-control-sm" accept="image/*">
+                                    <label class="form-label fw-bold small mb-1">প্রোফাইল ছবি পছন্দ করুন <span class="text-danger">(Max 1MB / 1024KB)</span></label>
+                                    <input type="file" name="profile_image" id="profileImageInput" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp">
                                 </div>
                             </div>
 
@@ -274,5 +285,28 @@ require_once ROOT_PATH . '/includes/sidebar.php';
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.getElementById('profileImageInput');
+    if (fileInput) {
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const fileSize = this.files[0].size; // In bytes
+                const maxBytes = 1048576; // 1MB = 1024KB
+                if (fileSize > maxBytes) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'ছবির সাইজ অনেক বড়!',
+                        text: 'সর্বোচ্চ ১ মেগাবাইটের (1MB / 1024KB) কম সাইজের ছবি আপলোড করুন। আপনার নির্বাচিত ফাইলের সাইজ ' + (fileSize / (1024 * 1024)).toFixed(2) + ' MB।',
+                        confirmButtonText: 'ঠিক আছে'
+                    });
+                    this.value = ''; // Reset input
+                }
+            }
+        });
+    }
+});
+</script>
 
 <?php require_once ROOT_PATH . '/includes/footer.php'; ?>

@@ -1,6 +1,6 @@
 <?php
 /**
- * Security Helper
+ * Security Helper with Strict Image Upload File Size & Extension Limits
  * Smart House & Mess Management System
  */
 
@@ -46,19 +46,27 @@ class Security {
         return password_verify($password, $hash);
     }
 
-    // Validate and Handle File Upload (< 1MB restriction for InfinityFree)
-    public static function uploadFile(array $file, string $targetDir, array $allowedExtensions = ['jpg', 'jpeg', 'png', 'pdf']): ?string {
+    /**
+     * Validate and Handle File Upload (Strict < 1MB / 1024KB Limit for Profile Images)
+     */
+    public static function uploadFile(array $file, string $targetDir, array $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif'], int $maxSizeBytes = 1048576): ?string {
         if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
             return null;
         }
 
-        // Limit size to 1MB (1,048,576 bytes)
-        if ($file['size'] > 1048576) {
+        // Enforce 1MB (1,048,576 bytes / 1024 KB) Limit
+        if ($file['size'] > $maxSizeBytes) {
             return null;
         }
 
         $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
         if (!in_array($extension, $allowedExtensions)) {
+            return null;
+        }
+
+        // Verify valid image MIME type
+        $imageInfo = @getimagesize($file['tmp_name']);
+        if ($imageInfo === false && in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'gif'])) {
             return null;
         }
 
