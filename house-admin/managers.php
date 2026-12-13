@@ -1,6 +1,6 @@
 <?php
 /**
- * House Admin & Super Admin - Manager Profile Edit, Password Change & Custom Permission Management
+ * House Admin & Super Admin - Manager Appointment, 15-Day Validity & Demotion Control
  * Smart House & Mess Management System
  */
 
@@ -14,7 +14,7 @@ use App\Helpers\ActivityLogger;
 
 AuthHelper::requireRole(ROLE_SUPER_ADMIN, ROLE_HOUSE_ADMIN);
 
-$pageTitle = "ম্যানেজার ও পারমিশন";
+$pageTitle = "ম্যানেজার নিয়োগ ও পারমিশন";
 $db = Database::getInstance();
 
 $houseId = AuthHelper::getHouseId();
@@ -25,7 +25,7 @@ if ($houseId === 0) {
 $message = '';
 $error = '';
 
-// Handle Manager Actions (Create, Edit, Delete, Permission Update)
+// Handle Actions (Create, Promote Member to Manager, Demote Manager, Edit, Delete, Permissions)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrfToken = $_POST['csrf_token'] ?? '';
     if (!Security::verifyCsrfToken($csrfToken)) {
@@ -33,13 +33,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $actionType = $_POST['action_type'] ?? '';
 
-        if ($actionType === 'create_manager') {
+        if ($actionType === 'promote_member') {
+            $memberId = (int)($_POST['member_id'] ?? 0);
+            $durationType = $_POST['duration_type'] ?? '15_days';
+            $startDate = $_POST['start_date'] ?? date('Y-m-d');
+            $customExpiry = $_POST['custom_expiry_date'] ?? null;
+            $targetHouse = (int)($_POST['house_id'] ?? $houseId);
+
+            if ($memberId <= 0 || empty($targetHouse)) {
+                $error = 'মেম্বার নির্বাচন করুন।';
+            } else {
+                // Update role_id to Manager (ROLE_MANAGER = 3)
+                $db->prepare("UPDATE users SET role_id = " . ROLE_MANAGER . " WHERE id = :uid AND house_id = :hid")->execute([':uid' => $memberId, ':hid' => $targetHouse]);
+
+                // Calculate expiry date
+                $expiryDate = null;
+                if ($durationType === '15_days') $expiryDate = date('Y-m-d', strtotime('+15 days', strtotime($startDate)));
+                elseif ($durationType === '1_month') $expiryDate = date('Y-m-d', strtotime('+1 month', strtotime($startDate)));
+                elseif ($durationType === '3_months') $expiryDate = date('Y-m-d', strtotime('+3 months', strtotime($startDate)));
+                elseif ($durationType === '6_months') $expiryDate = date('Y-m-d', strtotime('+6 months', strtotime($startDate)));
+                elseif ($durationType === '12_months') $expiryDate = date('Y-m-d', strtotime('+12 months', strtotime($startDate)));
+                elseif ($durationType === 'custom') $expiryDate = $customExpiry;
+
+                // Record validity
+                $stmtVal = $db->prepare("INSERT INTO manager_validities (user_id, house_id, start_date, expiry_date, duration_type, status, created_by, created_at)
+                                         VALUES (:uid, :hid, :sdate, :edate, :dtype, 'active', :cb, NOW())");
+                $stmtVal->execute([
+                    ':uid' => $memberId,
+                    ':hid' => $targetHouse,
+                    ':sdate' => $startDate,
+                    ':edate' => $expiryDate,
+                    ':dtype' => $durationType,
+                    ':cb' => AuthHelper::getUserId()
+                ]);
+
+                // Grant default permissions
+                $insertPerm = $db->prepare("INSERT INTO manager_permissions (user_id, house_id, permission_key, is_granted)
+                                            VALUES (:uid, :hid, :pkey, 1) ON DUPLICATE KEY UPDATE is_granted = 1");
+                foreach (array_keys(PERMISSIONS_LIST) as $pkey) {
+                    $insertPerm->execute([':uid' => $memberId, ':hid' => $targetHouse, ':pkey' => $pkey]);
+                }
+
+                ActivityLogger::log('manager_promote', 'users', null, ['id' => $memberId, 'duration' => $durationType], $targetHouse);
+                $message = 'সদস্যকে সফলভাবে মেস ম্যানেজার পদে উন্নীত করা হয়েছে।';
+            }
+        } elseif ($actionType === 'demote_manager') {
+            $managerId = (int)($_POST['user_id'] ?? 0);
+            $targetHouse = (int)($_POST['house_id'] ?? $houseId);
+
+            if ($managerId > 0) {
+                $db->prepare("UPDATE users SET role_id = " . ROLE_MEMBER . " WHERE id = :uid AND house_id = :hid")->execute([':uid' => $managerId, ':hid' => $targetHouse]);
+                $db->prepare("UPDATE manager_validities SET status = 'settled' WHERE user_id = :uid AND house_id = :hid")->execute([':uid' => $managerId, ':hid' => $targetHouse]);
+
+                ActivityLogger::log('manager_demote', 'users', null, ['id' => $managerId], $targetHouse);
+                $message = 'ম্যানেজারকে সফলভাবে সাধারণ মেস মেম্বার পদে ডিমোট/পরিবর্তন করা হয়েছে।';
+            }
+        } elseif ($actionType === 'create_manager') {
             $fullName = trim($_POST['full_name'] ?? '');
             $mobile = trim($_POST['mobile'] ?? '');
             $email = trim($_POST['email'] ?? '');
             $username = trim($_POST['username'] ?? '');
             $password = $_POST['password'] ?? '';
-            $durationType = $_POST['duration_type'] ?? '1_month';
+            $durationType = $_POST['duration_type'] ?? '15_days';
             $startDate = $_POST['start_date'] ?? date('Y-m-d');
             $customExpiry = $_POST['custom_expiry_date'] ?? null;
             $targetHouse = (int)($_POST['house_id'] ?? $houseId);
@@ -67,7 +122,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $newManagerId = $db->lastInsertId();
 
                     $expiryDate = null;
-                    if ($durationType === '1_month') $expiryDate = date('Y-m-d', strtotime('+1 month', strtotime($startDate)));
+                    if ($durationType === '15_days') $expiryDate = date('Y-m-d', strtotime('+15 days', strtotime($startDate)));
+                    elseif ($durationType === '1_month') $expiryDate = date('Y-m-d', strtotime('+1 month', strtotime($startDate)));
                     elseif ($durationType === '3_months') $expiryDate = date('Y-m-d', strtotime('+3 months', strtotime($startDate)));
                     elseif ($durationType === '6_months') $expiryDate = date('Y-m-d', strtotime('+6 months', strtotime($startDate)));
                     elseif ($durationType === '12_months') $expiryDate = date('Y-m-d', strtotime('+12 months', strtotime($startDate)));
@@ -90,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
 
                     ActivityLogger::log('manager_create', 'users', null, ['id' => $newManagerId], $targetHouse);
-                    $message = 'নতুন ম্যানেজার সফলভাবে তৈরি করা হয়েছে এবং ডিফল্ট পারমিশন প্রদান করা হয়েছে।';
+                    $message = 'নতুন ম্যানেজার সফলভাবে তৈরি করা হয়েছে।';
                 }
             }
         } elseif ($actionType === 'edit_manager') {
@@ -155,6 +211,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Fetch Existing House Members for Promotion Dropdown
+$stmtMembers = $db->prepare("SELECT id, full_name, username, mobile FROM users WHERE house_id = :hid AND role_id = " . ROLE_MEMBER . " AND status = 'active' ORDER BY full_name ASC");
+$stmtMembers->execute([':hid' => $houseId]);
+$houseMembers = $stmtMembers->fetchAll();
+
 // Fetch Houses for Super Admin selection
 $housesList = $db->query("SELECT id, name FROM houses WHERE status = 'active' ORDER BY name ASC")->fetchAll();
 
@@ -194,12 +255,17 @@ require_once ROOT_PATH . '/includes/sidebar.php';
     <div class="container-fluid p-3">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
-                <h3 class="fw-bold mb-1"><i class="fas fa-user-tie text-primary me-2"></i>ম্যানেজার ও পারমিশন কন্ট্রোল</h3>
-                <p class="text-muted small mb-0">হাউসের জন্য মেস ম্যানেজার তৈরি করুন, প্রোফাইল/ইউজারনেম/পাসওয়ার্ড সম্পাদনা করুন এবং পারমিশন নির্ধারণ করুন</p>
+                <h3 class="fw-bold mb-1"><i class="fas fa-user-tie text-primary me-2"></i>ম্যানেজার নিয়োগ ও পারমিশন কন্ট্রোল</h3>
+                <p class="text-muted small mb-0">যে কোনো মেম্বারকে ম্যানেজার নিয়োগ করুন (১৫ দিন / ১ মাস / কাস্টম মেয়াদ), প্রোফাইল ও পারমিশন নির্ধারণ করুন</p>
             </div>
-            <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#createManagerModal">
-                <i class="fas fa-plus-circle me-1"></i> নতুন ম্যানেজার তৈরি করুন
-            </button>
+            <div class="d-flex gap-2">
+                <button class="btn btn-success shadow-sm btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#promoteMemberModal">
+                    <i class="fas fa-user-check me-1"></i> মেম্বার থেকে ম্যানেজার নিয়োগ
+                </button>
+                <button class="btn btn-primary shadow-sm btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#createManagerModal">
+                    <i class="fas fa-plus-circle me-1"></i> নতুন ম্যানেজার অ্যাকাউন্ট
+                </button>
+            </div>
         </div>
 
         <?php if ($message): ?>
@@ -245,7 +311,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                         <div><?php echo FormatHelper::bnNum($m['mobile']); ?></div>
                                         <small class="text-muted"><code><?php echo Security::sanitize($m['username']); ?></code></small>
                                     </td>
-                                    <td><span class="badge bg-secondary"><?php echo Security::sanitize($m['duration_type'] ?? '1_month'); ?></span></td>
+                                    <td><span class="badge bg-secondary"><?php echo Security::sanitize($m['duration_type'] ?? '15_days'); ?></span></td>
                                     <td class="fw-bold">
                                         <?php
                                             if (empty($m['expiry_date'])) echo '<span class="text-success">স্থায়ী</span>';
@@ -267,6 +333,15 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                             <button class="btn btn-sm btn-outline-info text-dark fw-bold" data-bs-toggle="modal" data-bs-target="#permModal<?php echo $m['id']; ?>" title="পারমিশন কাস্টমাইজেশন">
                                                 <i class="fas fa-sliders-h"></i>
                                             </button>
+                                            <form action="managers.php" method="POST" onsubmit="return confirm('আপনি কি নিশ্চিতভাবে এই ম্যানেজারকে সাধারণ মেম্বারে ডিমোট করতে চান?');" class="d-inline">
+                                                <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+                                                <input type="hidden" name="action_type" value="demote_manager">
+                                                <input type="hidden" name="user_id" value="<?php echo $m['id']; ?>">
+                                                <input type="hidden" name="house_id" value="<?php echo $mHouseId; ?>">
+                                                <button type="submit" class="btn btn-sm btn-outline-warning text-dark fw-bold" title="মেম্বারে পরিবর্তন করুন">
+                                                    <i class="fas fa-user-minus"></i>
+                                                </button>
+                                            </form>
                                             <form action="managers.php" method="POST" onsubmit="return confirm('আপনি কি নিশ্চিতভাবে এই ম্যানেজারকে ডিলিট করতে চান?');" class="d-inline">
                                                 <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
                                                 <input type="hidden" name="action_type" value="delete_manager">
@@ -345,6 +420,62 @@ require_once ROOT_PATH . '/includes/sidebar.php';
     </div>
 </div>
 
+<!-- Promote Existing Member to Manager Modal -->
+<div class="modal fade" id="promoteMemberModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form action="managers.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+                <input type="hidden" name="action_type" value="promote_member">
+
+                <div class="modal-header bg-success text-white py-3">
+                    <h5 class="modal-title fw-bold fs-6"><i class="fas fa-user-check me-1"></i>বিদ্যমান মেম্বারকে ম্যানেজার নিয়োগ করুন</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">মেম্বার নির্বাচন করুন <span class="text-danger">*</span></label>
+                        <select name="member_id" class="form-select form-select-sm" required>
+                            <option value="">-- মেস সদস্য নির্বাচন করুন --</option>
+                            <?php foreach ($houseMembers as $hm): ?>
+                                <option value="<?php echo $hm['id']; ?>"><?php echo Security::sanitize($hm['full_name']); ?> (<?php echo Security::sanitize($hm['username']); ?>)</option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">মেয়াদের অপশন (Validity Option)</label>
+                        <select name="duration_type" class="form-select form-select-sm" required>
+                            <option value="15_days">১৫ দিন (15 Days)</option>
+                            <option value="1_month">১ মাস (1 Month)</option>
+                            <option value="3_months">৩ মাস (3 Months)</option>
+                            <option value="6_months">৬ মাস (6 Months)</option>
+                            <option value="12_months">১ বছর (12 Months)</option>
+                            <option value="custom">কাস্টম মেয়াদ (Custom)</option>
+                            <option value="permanent">স্থায়ী (Permanent)</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">শুরুর তারিখ</label>
+                            <input type="date" name="start_date" class="form-control form-control-sm" value="<?php echo date('Y-m-d'); ?>" required>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">কাস্টম মেয়াদ শেষের তারিখ</label>
+                            <input type="date" name="custom_expiry_date" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-success btn-sm fw-bold"><i class="fas fa-check me-1"></i> ম্যানেজার নিয়োগ দিন</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Create Manager Modal -->
 <div class="modal fade" id="createManagerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -399,10 +530,10 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                     <div class="mb-2">
                         <label class="form-label fw-bold small mb-1">মেয়াদের অপশন (Validity)</label>
                         <select name="duration_type" class="form-select form-select-sm" required>
+                            <option value="15_days">১৫ দিন (15 Days)</option>
                             <option value="1_month">১ মাস (1 Month)</option>
                             <option value="3_months">৩ মাস (3 Months)</option>
-                            <option value="6_months">৬ মাস (6 Months)</option>
-                            <option value="12_months">১ বছর (12 Months)</option>
+                            <option value="6_months">৬ মাস (12 Months)</option>
                             <option value="custom">কাস্টম মেয়াদ</option>
                             <option value="permanent">স্থায়ী (Permanent)</option>
                         </select>
