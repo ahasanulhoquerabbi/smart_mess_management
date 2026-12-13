@@ -229,6 +229,11 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </a>
             </li>
             <?php endif; ?>
+            <li class="nav-item">
+                <a href="<?php echo BASE_URL; ?>/house-admin/activity_logs.php" class="nav-link <?php echo $currentScript==='activity_logs.php'?'active':''; ?>">
+                    <i class="fas fa-history"></i> <span>অ্যাক্টিভিটি লগ & IP</span>
+                </a>
+            </li>
             <?php if (AuthHelper::hasHouseAdminPermission($userId, $houseId, 'reports_export_manage')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/house-admin/reports.php" class="nav-link <?php echo $currentScript==='reports.php'?'active':''; ?>">
@@ -291,6 +296,11 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </a>
             </li>
             <?php endif; ?>
+            <li class="nav-item">
+                <a href="<?php echo BASE_URL; ?>/manager/activity_logs.php" class="nav-link <?php echo $currentScript==='activity_logs.php'?'active':''; ?>">
+                    <i class="fas fa-history"></i> <span>অ্যাক্টিভিটি লগ & IP</span>
+                </a>
+            </li>
             <?php if (AuthHelper::hasPermission($userId, $houseId, 'report_daily') || AuthHelper::hasPermission($userId, $houseId, 'report_monthly')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/manager/reports.php" class="nav-link <?php echo $currentScript==='reports.php'?'active':''; ?>">
