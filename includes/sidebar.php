@@ -187,6 +187,11 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </a>
             </li>
             <?php endif; ?>
+            <li class="nav-item">
+                <a href="<?php echo BASE_URL; ?>/house-admin/blood_donors.php" class="nav-link <?php echo $currentScript==='blood_donors.php'?'active':''; ?>">
+                    <i class="fas fa-hand-holding-medical"></i> <span>ব্লাড ডোনার ডিরেক্টরি</span>
+                </a>
+            </li>
             <?php if (AuthHelper::hasHouseAdminPermission($userId, $houseId, 'meal_manage')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/house-admin/meals.php" class="nav-link <?php echo $currentScript==='meals.php'?'active':''; ?>">
@@ -261,6 +266,11 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </a>
             </li>
             <?php endif; ?>
+            <li class="nav-item">
+                <a href="<?php echo BASE_URL; ?>/manager/blood_donors.php" class="nav-link <?php echo $currentScript==='blood_donors.php'?'active':''; ?>">
+                    <i class="fas fa-hand-holding-medical"></i> <span>ব্লাড ডোনার ডিরেক্টরি</span>
+                </a>
+            </li>
             <?php if (AuthHelper::hasPermission($userId, $houseId, 'meal_view')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/manager/meals.php" class="nav-link <?php echo $currentScript==='meals.php'?'active':''; ?>">
