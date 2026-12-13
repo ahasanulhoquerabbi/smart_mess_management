@@ -1,6 +1,6 @@
 <?php
 /**
- * House Admin Dashboard with Interactive Chart.js Analytics & Digital Notice Board
+ * House Admin Dashboard with Session Meal Breakdown, Interactive Chart.js Analytics & Digital Notice Board
  * Smart House & Mess Management System
  */
 
@@ -57,9 +57,16 @@ $house = $stmtHouse->fetch();
 $totalMembers = $db->query("SELECT COUNT(*) FROM users WHERE house_id = {$houseId} AND role_id = " . ROLE_MEMBER)->fetchColumn();
 $totalManagers = $db->query("SELECT COUNT(*) FROM users WHERE house_id = {$houseId} AND role_id = " . ROLE_MANAGER)->fetchColumn();
 
-// Today's Meals
+// Today's Meals Breakdown Query (Breakfast, Lunch, Dinner)
 $todayStr = date('Y-m-d');
-$todayMeals = $db->query("SELECT SUM(total_meal) FROM meal_entries WHERE house_id = {$houseId} AND meal_date = '{$todayStr}'")->fetchColumn() ?: 0;
+$stmtTodaySessions = $db->prepare("SELECT SUM(breakfast) as today_bf, SUM(lunch) as today_ln, SUM(dinner) as today_dn, SUM(total_meal) as today_ttl FROM meal_entries WHERE house_id = :hid AND meal_date = :tdate");
+$stmtTodaySessions->execute([':hid' => $houseId, ':tdate' => $todayStr]);
+$todaySessionRow = $stmtTodaySessions->fetch();
+
+$todayBreakfast = (float)($todaySessionRow['today_bf'] ?? 0);
+$todayLunch = (float)($todaySessionRow['today_ln'] ?? 0);
+$todayDinner = (float)($todaySessionRow['today_dn'] ?? 0);
+$todayMeals = (float)($todaySessionRow['today_ttl'] ?? 0);
 
 // Monthly Cycle Stats
 $cycleData = AccountingHelper::calculateAndSyncMonthlyCycle($houseId, $currentMonth);
@@ -113,7 +120,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
                 <h3 class="fw-bold mb-1"><i class="fas fa-home text-primary me-2"></i><?php echo Security::sanitize($house['name'] ?? 'হাউস'); ?> - ড্যাশবোর্ড</h3>
-                <p class="text-muted small mb-0">হাউসের সার্বিক মেস হিসাব, অ্যানালিটিক্স চার্ট ও ডিজিটাল নোটিশ বোর্ড (<?php echo FormatHelper::formatDate($currentMonth . '-01'); ?>)</p>
+                <p class="text-muted small mb-0">হাউসের সার্বিক মেস হিসাব, সেশনভিত্তিক মিল, অ্যানালিটিক্স ও ডিজিটাল নোটিশ বোর্ড (<?php echo FormatHelper::formatDate($currentMonth . '-01'); ?>)</p>
             </div>
             <div class="d-flex gap-2">
                 <button class="btn btn-warning text-dark btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#addNoticeModal">
@@ -160,6 +167,36 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                 </div>
             </div>
         <?php endif; ?>
+
+        <!-- Today's Meal Session Breakdown Card (Morning, Lunch, Dinner) -->
+        <div class="card border-0 shadow-sm rounded-3 mb-3">
+            <div class="card-header bg-white py-2 d-flex align-items-center justify-content-between">
+                <h6 class="fw-bold mb-0 text-primary fs-6"><i class="fas fa-utensils me-2"></i>আজকের মিলের সেশনভিত্তিক ব্রেকডাউন (Today's Meal Sessions - <?php echo FormatHelper::formatDate($todayStr); ?>)</h6>
+                <span class="badge bg-primary fs-6">মোট মিল: <?php echo FormatHelper::bnNum($todayMeals); ?> টি</span>
+            </div>
+            <div class="card-body p-3">
+                <div class="row g-3 text-center">
+                    <div class="col-md-4 col-12">
+                        <div class="p-3 rounded-3 bg-warning-soft border border-warning shadow-sm">
+                            <small class="text-muted d-block fw-bold mb-1"><i class="fas fa-sun me-1 text-warning fs-5"></i> সকালের মিল (Breakfast)</small>
+                            <h3 class="fw-bold mb-0 text-dark"><?php echo FormatHelper::bnNum($todayBreakfast); ?> <small class="fs-6 text-muted">টি</small></h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-12">
+                        <div class="p-3 rounded-3 bg-info-soft border border-info shadow-sm">
+                            <small class="text-muted d-block fw-bold mb-1"><i class="fas fa-cloud-sun me-1 text-info fs-5"></i> দুপুরের মিল (Lunch)</small>
+                            <h3 class="fw-bold mb-0 text-dark"><?php echo FormatHelper::bnNum($todayLunch); ?> <small class="fs-6 text-muted">টি</small></h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-12">
+                        <div class="p-3 rounded-3 bg-primary-soft border border-primary shadow-sm">
+                            <small class="text-muted d-block fw-bold mb-1"><i class="fas fa-moon me-1 text-primary fs-5"></i> রাতের মিল (Dinner)</small>
+                            <h3 class="fw-bold mb-0 text-dark"><?php echo FormatHelper::bnNum($todayDinner); ?> <small class="fs-6 text-muted">টি</small></h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- Stat Cards Grid -->
         <div class="row g-3 mb-3">
