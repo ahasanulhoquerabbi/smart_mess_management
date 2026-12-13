@@ -1,6 +1,6 @@
 <?php
 /**
- * Member Dashboard with Digital Notice Board & Chart.js Analytics
+ * Member Dashboard with Real-Time Meal Sync, Digital Notice Board & Chart.js Analytics
  * Smart House & Mess Management System
  */
 
@@ -24,17 +24,27 @@ $currentMonth = date('Y-m');
 $cycleData = AccountingHelper::calculateAndSyncMonthlyCycle($houseId, $currentMonth);
 
 // Fetch Member's Balance Statement for Current Month
-$stmtBal = $db->prepare("SELECT * FROM monthly_final_balances WHERE house_id = :hid AND user_id = :uid AND accounting_month = :mth");
+$stmtBal = $db->prepare("SELECT * FROM member_monthly_balances WHERE house_id = :hid AND user_id = :uid AND accounting_month = :mth");
 $stmtBal->execute([':hid' => $houseId, ':uid' => $userId, ':mth' => $currentMonth]);
 $myBal = $stmtBal->fetch();
 
-$myMeals = $myBal ? (float)$myBal['total_meals'] : 0;
-$myMealCost = $myBal ? (float)$myBal['meal_cost'] : 0;
-$myExtraCost = $myBal ? (float)$myBal['extra_cost_share'] : 0;
-$myTotalCost = $myBal ? (float)$myBal['total_cost'] : 0;
+// Live Real-Time Meals Query fallback directly from meal_entries
+$stmtLiveMeals = $db->prepare("SELECT SUM(total_meal) as live_m FROM meal_entries WHERE house_id = :hid AND user_id = :uid AND DATE_FORMAT(meal_date, '%Y-%m') = :mth");
+$stmtLiveMeals->execute([':hid' => $houseId, ':uid' => $userId, ':mth' => $currentMonth]);
+$liveMeals = (float)($stmtLiveMeals->fetch()['live_m'] ?? 0);
+
+$myMeals = $myBal ? (float)$myBal['total_meals'] : $liveMeals;
+if ($liveMeals > $myMeals) {
+    $myMeals = $liveMeals;
+}
+
+$mealRate = (float)($cycleData['meal_rate'] ?? 0);
+$myMealCost = $myBal ? (float)$myBal['meal_cost'] : round($myMeals * $mealRate, 2);
+$myExtraCost = $myBal ? (float)$myBal['extra_expense_cost'] : 0;
+$myTotalCost = $myBal ? (float)$myBal['total_cost'] : ($myMealCost + $myExtraCost);
 $myDeposit = $myBal ? (float)$myBal['total_deposit'] : 0;
 $prevBal = $myBal ? (float)$myBal['previous_balance'] : 0;
-$finalBal = $myBal ? (float)$myBal['final_balance'] : 0;
+$finalBal = $myBal ? (float)$myBal['final_balance'] : ($myDeposit - $myTotalCost + $prevBal);
 
 // Fetch Active Notices with Failsafe Auto-Create Table
 $notices = [];
@@ -82,9 +92,9 @@ require_once ROOT_PATH . '/includes/sidebar.php';
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
                 <h3 class="fw-bold mb-1"><i class="fas fa-user-circle text-primary me-2"></i>স্বাগতম, <?php echo Security::sanitize(AuthHelper::getUserFullName()); ?></h3>
-                <p class="text-muted small mb-0">আপনার ব্যক্তিগত মেস হিসাব, অ্যানালিটিক্স ও নোটিশ (<?php echo FormatHelper::getBnMonth(date('m')); ?> <?php echo FormatHelper::bnNum(date('Y')); ?>)</p>
+                <p class="text-muted small mb-0">আপনার রিয়েল-টাইম মেস হিসাব, অ্যানালিটিক্স ও নোটিশ (<?php echo FormatHelper::getBnMonth(date('m')); ?> <?php echo FormatHelper::bnNum(date('Y')); ?>)</p>
             </div>
-            <a href="report.php" class="btn btn-primary btn-sm shadow-sm"><i class="fas fa-file-pdf me-1"></i> ব্যক্তিগত রিপোর্ট ডাউনলোড</a>
+            <a href="report.php" class="btn btn-primary btn-sm shadow-sm"><i class="fas fa-file-pdf me-1"></i> কোনটা ডাউনলোড</a>
         </div>
 
         <!-- Digital Notice Board Banner Section -->
