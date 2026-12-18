@@ -169,14 +169,6 @@ $csrfToken = Security::generateCsrfToken();
             background: #1d4ed8;
             transform: translateY(-1px);
         }
-        .demo-box {
-            background: #f1f5f9;
-            border-radius: 12px;
-            padding: 14px;
-            margin-top: 20px;
-            border: 1px dashed #cbd5e1;
-            font-size: 0.85rem;
-        }
     </style>
 </head>
 <body>
@@ -209,7 +201,7 @@ $csrfToken = Security::generateCsrfToken();
                         <label class="form-label fw-bold small text-dark">ইউজারনেম অথবা ইমেইল এড্রেস</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-user"></i></span>
-                            <input type="text" name="login_input" class="form-control" placeholder="test@gmail.com or username" required>
+                            <input type="text" name="login_input" class="form-control" placeholder="Username or Email" required>
                         </div>
                     </div>
 
@@ -224,11 +216,6 @@ $csrfToken = Security::generateCsrfToken();
 
                     <button type="submit" class="btn btn-primary w-100 btn-login text-white mb-2"><i class="fas fa-sign-in-alt me-2"></i>লগইন করুন</button>
                 </form>
-
-                <div class="demo-box text-center text-muted">
-                    <div class="fw-bold text-dark mb-1"><i class="fas fa-key me-1 text-primary"></i> ডেমো সুপার এডমিন ক্রেডেনশিয়াল:</div>
-                    <div>ইমেইল: <code class="text-dark fw-bold">test@gmail.com</code> | পাসওয়ার্ড: <code class="text-dark fw-bold">12345678</code></div>
-                </div>
             </div>
         </div>
     </div>
