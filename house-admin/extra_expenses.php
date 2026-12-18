@@ -41,15 +41,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $expenseDate = $_POST['expense_date'] ?? date('Y-m-d');
         $accountingMonth = $_POST['accounting_month'] ?? date('Y-m');
         $distributionType = $_POST['distribution_type'] ?? 'equal';
-        $assignedMembers = $_POST['assigned_members'] ?? []; // Array of user IDs
-        $customAmounts = $_POST['custom_amounts'] ?? []; // Array mapping uid => amount
+        $assignedMembers = $_POST['assigned_members'] ?? [];
+        $customAmounts = $_POST['custom_amounts'] ?? [];
 
         if (AccountingHelper::isMonthLocked($houseId, $accountingMonth)) {
             $error = 'মনোনীত মাসের হিসাব লক করা আছে। নতুন বিশেষ খরচ যুক্ত করা যাবে না।';
         } elseif (empty($title) || $categoryId <= 0 || $totalAmount <= 0 || empty($assignedMembers)) {
             $error = 'শিরোনাম, ক্যাটাগরি, মোট টাকা এবং অন্তত একজন সদস্য নির্বাচন করুন।';
         } else {
-            // Validate Distribution Logic
             $assignedMap = [];
             $sumAssigned = 0.0;
 
@@ -67,7 +66,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            // Verify sum matches total amount (allowing tiny rounding difference of 1 taka)
             if (abs($sumAssigned - $totalAmount) > 1.0) {
                 $error = 'সদস্যদের বন্টনকৃত টাকার যোগফল (' . FormatHelper::formatTaka($sumAssigned) . ') সর্বমোট টাকার (' . FormatHelper::formatTaka($totalAmount) . ') সমান নয়।';
             } else {
@@ -85,7 +83,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
                 $extraExpenseId = $db->lastInsertId();
 
-                // Insert Member Assignments
                 $stmtMem = $db->prepare("INSERT INTO extra_expense_members (extra_expense_id, user_id, assigned_amount, is_paid) VALUES (:eeid, :uid, :amt, 0)");
                 foreach ($assignedMap as $uid => $amt) {
                     $stmtMem->execute([
@@ -95,7 +92,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]);
                 }
 
-                // Sync Monthly Cycle & Balances
                 AccountingHelper::calculateAndSyncMonthlyCycle($houseId, $accountingMonth);
 
                 ActivityLogger::log('extra_expense_add', 'extra_expenses', null, ['id' => $extraExpenseId, 'total' => $totalAmount], $houseId);
@@ -132,27 +128,27 @@ require_once ROOT_PATH . '/includes/sidebar.php';
 <div id="content" class="flex-grow-1">
     <?php require_once ROOT_PATH . '/includes/navbar.php'; ?>
 
-    <div class="container-fluid p-4">
-        <div class="d-flex align-items-center justify-content-between mb-4">
+    <div class="container-fluid p-3">
+        <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
                 <h3 class="fw-bold mb-1"><i class="fas fa-file-invoice-dollar text-primary me-2"></i>বিশেষ খরচ (Extra Expenses)</h3>
                 <p class="text-muted small mb-0">ওয়াইফাই, বিদ্যুৎ বিল, বাড়ি ভাড়া ও অন্যান্য বিশেষ খরচের বন্টন</p>
             </div>
-            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addExtraExpenseModal">
+            <button class="btn btn-primary shadow-sm btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#addExtraExpenseModal">
                 <i class="fas fa-plus-circle me-1"></i> নতুন বিশেষ খরচ যুক্ত করুন
             </button>
         </div>
 
         <?php if ($message): ?>
-            <div class="alert alert-success alert-dismissible fade show"><i class="fas fa-check-circle me-1"></i> <?php echo $message; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            <div class="alert alert-success alert-dismissible fade show mb-3 py-2"><i class="fas fa-check-circle me-1"></i> <?php echo $message; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
         <?php endif; ?>
         <?php if ($error): ?>
-            <div class="alert alert-danger alert-dismissible fade show"><i class="fas fa-times-circle me-1"></i> <?php echo $error; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            <div class="alert alert-danger alert-dismissible fade show mb-3 py-2"><i class="fas fa-times-circle me-1"></i> <?php echo $error; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
         <?php endif; ?>
 
         <div class="card border-0 shadow-sm rounded-3">
-            <div class="card-header bg-white py-3">
-                <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-list me-1"></i>বিশেষ খরচের তালিকা</h5>
+            <div class="card-header bg-white py-2">
+                <h5 class="fw-bold mb-0 text-primary fs-6"><i class="fas fa-list me-1"></i>বিশেষ খরচের তালিকা (<?php echo FormatHelper::bnNum(count($extraExpenses)); ?> টি)</h5>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -170,7 +166,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                     </thead>
                     <tbody>
                         <?php if (empty($extraExpenses)): ?>
-                            <tr><td colspan="8" class="text-center py-4 text-muted">কোনো বিশেষ খরচ পাওয়া যায়নি।</td></tr>
+                            <tr><td colspan="8" class="text-center py-4 text-muted">কোনো বিশেষ খরচ পাওয়া যায়নি। নতুন বিশেষ খরচ যুক্ত করতে ওপরের বাটনে চাপ দিন।</td></tr>
                         <?php else: ?>
                             <?php foreach ($extraExpenses as $idx => $ex): ?>
                                 <tr>
@@ -194,58 +190,58 @@ require_once ROOT_PATH . '/includes/sidebar.php';
 
 <!-- Add Extra Expense Modal -->
 <div class="modal fade" id="addExtraExpenseModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <form action="extra_expenses.php" method="POST">
                 <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold"><i class="fas fa-plus-circle me-1"></i>বিশেষ খরচ তৈরি ও বন্টন</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <div class="modal-header bg-primary text-white py-3">
+                    <h5 class="modal-title fw-bold fs-6"><i class="fas fa-plus-circle me-1"></i>বিশেষ খরচ তৈরি ও বন্টন</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">খরচের শিরোনাম <span class="text-danger">*</span></label>
-                        <input type="text" name="title" class="form-control" required placeholder="e.g. মার্চ মাসের ওয়াইফাই বিল">
+                <div class="modal-body p-3">
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">খরচের শিরোনাম <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control form-control-sm" required placeholder="e.g. মার্চ মাসের ওয়াইফাই বিল">
                     </div>
                     <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">ক্যাটাগরি <span class="text-danger">*</span></label>
-                            <select name="category_id" class="form-select" required>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">ক্যাটাগরি <span class="text-danger">*</span></label>
+                            <select name="category_id" class="form-select form-select-sm" required>
                                 <option value="">-- ক্যাটাগরি --</option>
                                 <?php foreach ($categories as $c): ?>
                                     <option value="<?php echo $c['id']; ?>"><?php echo Security::sanitize($c['name']); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">সর্বমোট টাকার পরিমাণ (৳) <span class="text-danger">*</span></label>
-                            <input type="number" step="0.01" name="total_amount" class="form-control" required placeholder="0.00">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">সর্বমোট টাকার পরিমাণ (৳) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" name="total_amount" class="form-control form-control-sm" required placeholder="0.00">
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">তারিখ <span class="text-danger">*</span></label>
-                            <input type="date" name="expense_date" class="form-control" value="<?php echo date('Y-m-d'); ?>" required>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">তারিখ <span class="text-danger">*</span></label>
+                            <input type="date" name="expense_date" class="form-control form-control-sm" value="<?php echo date('Y-m-d'); ?>" required>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">হিসাবের মাস <span class="text-danger">*</span></label>
-                            <input type="month" name="accounting_month" class="form-control" value="<?php echo date('Y-m'); ?>" required>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">হিসাবের মাস <span class="text-danger">*</span></label>
+                            <input type="month" name="accounting_month" class="form-control form-control-sm" value="<?php echo date('Y-m'); ?>" required>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">বন্টনের ধরন (Distribution Method)</label>
-                        <select name="distribution_type" class="form-select">
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">বন্টনের ধরন (Distribution Method)</label>
+                        <select name="distribution_type" class="form-select form-select-sm">
                             <option value="equal">সমান ভাগ (Equal Distribution - মোট টাকা সকল সদস্যের মাঝে সমান)</option>
                             <option value="custom">কাস্টম পরিমাণ (Custom Amount per member)</option>
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-bold">যেসব সদস্যের ওপর খরচের ভাগ প্রযোজ্য <span class="text-danger">*</span></label>
-                        <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
+                        <label class="form-label fw-bold small mb-1">যেসব সদস্যের ওপর খরচের ভাগ প্রযোজ্য <span class="text-danger">*</span></label>
+                        <div class="border rounded p-2" style="max-height: 180px; overflow-y: auto;">
                             <?php foreach ($members as $m): ?>
-                                <div class="form-check mb-2">
+                                <div class="form-check mb-1">
                                     <input class="form-check-input" type="checkbox" name="assigned_members[]" value="<?php echo $m['id']; ?>" id="mem_<?php echo $m['id']; ?>" checked>
-                                    <label class="form-check-label fw-bold" for="mem_<?php echo $m['id']; ?>">
+                                    <label class="form-check-label small fw-bold ms-1" for="mem_<?php echo $m['id']; ?>">
                                         <?php echo Security::sanitize($m['full_name']); ?>
                                     </label>
                                 </div>
@@ -253,9 +249,9 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">বাতিল</button>
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-check me-1"></i> খরচ বন্টন সেভ করুন</button>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-check me-1"></i> খরচ বন্টন সেভ করুন</button>
                 </div>
             </form>
         </div>

@@ -49,7 +49,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (empty($title) || $categoryId <= 0 || $amount <= 0 || $boughtBy <= 0) {
             $error = 'খরচের শিরোনাম, ক্যাটাগরি, পরিমাণ এবং বাজারকারীর নাম নির্বাচন করুন।';
         } else {
-            // Receipt image upload handler
             $receiptName = null;
             if (isset($_FILES['receipt_image']) && $_FILES['receipt_image']['error'] === UPLOAD_ERR_OK) {
                 $receiptName = Security::uploadFile($_FILES['receipt_image'], ROOT_PATH . '/uploads');
@@ -72,7 +71,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
             $expenseId = $db->lastInsertId();
 
-            // Insert into Cash Book as Cash Out
             $stmtCash = $db->prepare("INSERT INTO cash_transactions (house_id, type, amount, transaction_date, category, reference_id, reference_type, person_in_charge, description, created_by, created_at)
                                       VALUES (:hid, 'cash_out', :amt, :tdate, 'বাজার/সাধারণ খরচ', :refid, 'expense', :pic, :desc, :cb, NOW())");
             $stmtCash->execute([
@@ -85,9 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':cb' => AuthHelper::getUserId()
             ]);
 
-            // Sync Monthly Cycle & Balances
             AccountingHelper::calculateAndSyncMonthlyCycle($houseId, $accountingMonth);
-
             ActivityLogger::log('expense_add', 'expenses', null, ['id' => $expenseId, 'amount' => $amount], $houseId);
             $message = 'বাজার / খরচ সফলভাবে যুক্ত করা হয়েছে।';
         }
@@ -121,27 +117,27 @@ require_once ROOT_PATH . '/includes/sidebar.php';
 <div id="content" class="flex-grow-1">
     <?php require_once ROOT_PATH . '/includes/navbar.php'; ?>
 
-    <div class="container-fluid p-4">
-        <div class="d-flex align-items-center justify-content-between mb-4">
+    <div class="container-fluid p-3">
+        <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
                 <h3 class="fw-bold mb-1"><i class="fas fa-shopping-basket text-primary me-2"></i>বাজার ও সাধারণ খরচ</h3>
                 <p class="text-muted small mb-0">দৈনিক বাজার ও অন্যান্য সাধারণ খরচের হিসাব সংরক্ষণ</p>
             </div>
-            <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
+            <button class="btn btn-primary shadow-sm btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
                 <i class="fas fa-plus-circle me-1"></i> নতুন বাজার এন্ট্রি
             </button>
         </div>
 
         <?php if ($message): ?>
-            <div class="alert alert-success alert-dismissible fade show"><i class="fas fa-check-circle me-1"></i> <?php echo $message; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            <div class="alert alert-success alert-dismissible fade show mb-3 py-2"><i class="fas fa-check-circle me-1"></i> <?php echo $message; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
         <?php endif; ?>
         <?php if ($error): ?>
-            <div class="alert alert-danger alert-dismissible fade show"><i class="fas fa-times-circle me-1"></i> <?php echo $error; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            <div class="alert alert-danger alert-dismissible fade show mb-3 py-2"><i class="fas fa-times-circle me-1"></i> <?php echo $error; ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
         <?php endif; ?>
 
         <div class="card border-0 shadow-sm rounded-3">
-            <div class="card-header bg-white py-3">
-                <h5 class="fw-bold mb-0 text-primary"><i class="fas fa-list me-1"></i>বাজার ও খরচের তালিকা</h5>
+            <div class="card-header bg-white py-2">
+                <h5 class="fw-bold mb-0 text-primary fs-6"><i class="fas fa-list me-1"></i>বাজার ও খরচের তালিকা (<?php echo FormatHelper::bnNum(count($expenses)); ?> টি)</h5>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -159,7 +155,7 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                     </thead>
                     <tbody>
                         <?php if (empty($expenses)): ?>
-                            <tr><td colspan="8" class="text-center py-4 text-muted">কোনো খরচের এন্ট্রি পাওয়া যায়নি।</td></tr>
+                            <tr><td colspan="8" class="text-center py-4 text-muted">কোনো খরচের এন্ট্রি পাওয়া যায়নি। নতুন বাজার এন্ট্রি করতে ওপরের বাটনে চাপ দিন।</td></tr>
                         <?php else: ?>
                             <?php foreach ($expenses as $idx => $e): ?>
                                 <tr>
@@ -193,61 +189,61 @@ require_once ROOT_PATH . '/includes/sidebar.php';
         <div class="modal-content">
             <form action="expenses.php" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title fw-bold"><i class="fas fa-cart-plus me-1"></i>নতুন বাজার / খরচ এন্ট্রি</h5>
+                <div class="modal-header bg-primary text-white py-3">
+                    <h5 class="modal-title fw-bold fs-6"><i class="fas fa-cart-plus me-1"></i>নতুন বাজার / খরচ এন্ট্রি</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">খরচের বিষয়/বিবরণ <span class="text-danger">*</span></label>
-                        <input type="text" name="title" class="form-control" required placeholder="e.g. চাল, রুই মাছ, মুরগি ও সবজি কেনা">
+                <div class="modal-body p-3">
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">খরচের বিষয়/বিবরণ <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control form-control-sm" required placeholder="e.g. চাল, রুই মাছ, মুরগি ও সবজি কেনা">
                     </div>
                     <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">ক্যাটাগরি <span class="text-danger">*</span></label>
-                            <select name="category_id" class="form-select" required>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">ক্যাটাগরি <span class="text-danger">*</span></label>
+                            <select name="category_id" class="form-select form-select-sm" required>
                                 <option value="">-- ক্যাটাগরি --</option>
                                 <?php foreach ($categories as $c): ?>
                                     <option value="<?php echo $c['id']; ?>"><?php echo Security::sanitize($c['name']); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">টাকার পরিমাণ (৳) <span class="text-danger">*</span></label>
-                            <input type="number" step="0.01" name="amount" class="form-control" required placeholder="0.00">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">টাকার পরিমাণ (৳) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" name="amount" class="form-control form-control-sm" required placeholder="0.00">
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">তারিখ <span class="text-danger">*</span></label>
-                            <input type="date" name="expense_date" class="form-control" value="<?php echo date('Y-m-d'); ?>" required>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">তারিখ <span class="text-danger">*</span></label>
+                            <input type="date" name="expense_date" class="form-control form-control-sm" value="<?php echo date('Y-m-d'); ?>" required>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">হিসাবের মাস <span class="text-danger">*</span></label>
-                            <input type="month" name="accounting_month" class="form-control" value="<?php echo date('Y-m'); ?>" required>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label fw-bold small mb-1">হিসাবের মাস <span class="text-danger">*</span></label>
+                            <input type="month" name="accounting_month" class="form-control form-control-sm" value="<?php echo date('Y-m'); ?>" required>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-primary"><i class="fas fa-shopping-cart me-1"></i> কে বাজার / শপিং করেছে <span class="text-danger">*</span></label>
-                        <select name="bought_by" class="form-select" required>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1 text-primary"><i class="fas fa-shopping-cart me-1"></i> কে বাজার / শপিং করেছে <span class="text-danger">*</span></label>
+                        <select name="bought_by" class="form-select form-select-sm" required>
                             <option value="">-- বাজারকারী মেম্বার নির্বাচন করুন --</option>
                             <?php foreach ($members as $m): ?>
                                 <option value="<?php echo $m['id']; ?>"><?php echo Security::sanitize($m['full_name']); ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">ক্যাশ মেমো / ভাউচারের ছবি (Optional)</label>
-                        <input type="file" name="receipt_image" class="form-control" accept="image/*,.pdf">
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small mb-1">ক্যাশ মেমো / ভাউচারের ছবি (Optional)</label>
+                        <input type="file" name="receipt_image" class="form-control form-control-sm" accept="image/*,.pdf">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-bold">অতিরিক্ত নোট / বিবরণ (Optional)</label>
-                        <textarea name="description" class="form-control" rows="2" placeholder="অতিরিক্ত বিবরণ..."></textarea>
+                        <label class="form-label fw-bold small mb-1">অতিরিক্ত নোট / বিবরণ (Optional)</label>
+                        <textarea name="description" class="form-control form-control-sm" rows="2" placeholder="অতিরিক্ত বিবরণ..."></textarea>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">বাতিল</button>
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-check me-1"></i> সেভ বাজার খরচ</button>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-check me-1"></i> সেভ বাজার খরচ</button>
                 </div>
             </form>
         </div>
