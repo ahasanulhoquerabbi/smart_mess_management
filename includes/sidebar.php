@@ -1,6 +1,6 @@
 <?php
 /**
- * Sidebar Navigation Component with Strict Icon & Text Alignment
+ * Sidebar Navigation Component with Category Section Headers & Glowing Icon Badges
  * Smart House & Mess Management System
  */
 
@@ -14,14 +14,20 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
 <aside id="sidebar">
     <div class="sidebar-header">
         <a href="<?php echo BASE_URL; ?>" class="sidebar-brand">
-            <i class="fas fa-home fa-lg"></i>
-            <span>স্মার্ট মেস সিস্টেম</span>
+            <div class="brand-logo-badge">
+                <i class="fas fa-home"></i>
+            </div>
+            <div class="d-flex flex-column">
+                <span class="lh-1 fw-bold">স্মার্ট মেস সিস্টেম</span>
+                <small class="text-muted" style="font-size: 0.72rem; letter-spacing: 0.5px;">COMMERCIAL SAAS</small>
+            </div>
         </a>
     </div>
 
-    <ul class="nav flex-column py-3">
+    <ul class="nav flex-column py-2">
         <?php if ($role === ROLE_SUPER_ADMIN): ?>
             <!-- SUPER ADMIN MENU -->
+            <li class="nav-item sidebar-section-title">প্রধান নেভিগেশন</li>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/admin/dashboard.php" class="nav-link <?php echo $currentScript==='dashboard.php'?'active':''; ?>">
                     <i class="fas fa-tachometer-alt"></i> <span>ড্যাশবোর্ড</span>
@@ -37,6 +43,8 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                     <i class="fas fa-crown"></i> <span>সাবস্ক্রিপশন & বিলিং</span>
                 </a>
             </li>
+
+            <li class="nav-item sidebar-section-title mt-2">ব্যবহারকারী & পারমিশন</li>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/admin/support_admins.php" class="nav-link <?php echo $currentScript==='support_admins.php'?'active':''; ?>">
                     <i class="fas fa-headset"></i> <span>সাপোর্ট এডমিন & পারমিশন</span>
@@ -62,6 +70,8 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                     <i class="fas fa-hand-holding-medical"></i> <span>ব্লাড ডোনার ডিরেক্টরি</span>
                 </a>
             </li>
+
+            <li class="nav-item sidebar-section-title mt-2">আর্থিক & সিস্টেম ম্যানেজমেন্ট</li>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/admin/reports.php" class="nav-link <?php echo $currentScript==='reports.php'?'active':''; ?>">
                     <i class="fas fa-chart-line"></i> <span>সকল রিপোর্ট</span>
@@ -85,6 +95,7 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
 
         <?php elseif ($role === ROLE_SUPPORT_ADMIN): ?>
             <!-- SUPPORT ADMIN MENU -->
+            <li class="nav-item sidebar-section-title">প্রধান নেভিগেশন</li>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/admin/dashboard.php" class="nav-link <?php echo $currentScript==='dashboard.php'?'active':''; ?>">
                     <i class="fas fa-tachometer-alt"></i> <span>ড্যাশবোর্ড</span>
@@ -104,6 +115,8 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </a>
             </li>
             <?php endif; ?>
+
+            <li class="nav-item sidebar-section-title mt-2">ব্যবহারকারী & সাহায্য</li>
             <?php if (AuthHelper::hasSupportPermission($userId, 'house_admin_manage')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/admin/house_admins.php" class="nav-link <?php echo $currentScript==='house_admins.php'?'active':''; ?>">
@@ -130,6 +143,8 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                     <i class="fas fa-hand-holding-medical"></i> <span>ব্লাড ডোনার ডিরেক্টরি</span>
                 </a>
             </li>
+
+            <li class="nav-item sidebar-section-title mt-2">রিপোর্ট & হিসেব</li>
             <?php if (AuthHelper::hasSupportPermission($userId, 'reports_view')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/admin/reports.php" class="nav-link <?php echo $currentScript==='reports.php'?'active':''; ?>">
@@ -161,6 +176,7 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
 
         <?php elseif ($role === ROLE_HOUSE_ADMIN): ?>
             <!-- HOUSE ADMIN MENU -->
+            <li class="nav-item sidebar-section-title">মেস ওভারভিউ</li>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/house-admin/dashboard.php" class="nav-link <?php echo $currentScript==='dashboard.php'?'active':''; ?>">
                     <i class="fas fa-tachometer-alt"></i> <span>ড্যাশবোর্ড</span>
@@ -173,6 +189,8 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </a>
             </li>
             <?php endif; ?>
+
+            <li class="nav-item sidebar-section-title mt-2">সদস্য & ম্যানেজার</li>
             <?php if (AuthHelper::hasHouseAdminPermission($userId, $houseId, 'manager_assign_manage')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/house-admin/managers.php" class="nav-link <?php echo $currentScript==='managers.php'?'active':''; ?>">
@@ -192,6 +210,8 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                     <i class="fas fa-hand-holding-medical"></i> <span>ব্লাড ডোনার ডিরেক্টরি</span>
                 </a>
             </li>
+
+            <li class="nav-item sidebar-section-title mt-2">দৈনিক মেস পরিচালনা</li>
             <?php if (AuthHelper::hasHouseAdminPermission($userId, $houseId, 'meal_manage')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/house-admin/meals.php" class="nav-link <?php echo $currentScript==='meals.php'?'active':''; ?>">
@@ -220,6 +240,8 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </a>
             </li>
             <?php endif; ?>
+
+            <li class="nav-item sidebar-section-title mt-2">হিসাব-নিকাশ & এক্সপোর্ট</li>
             <?php if (AuthHelper::hasHouseAdminPermission($userId, $houseId, 'cash_book_view')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/house-admin/cash_book.php" class="nav-link <?php echo $currentScript==='cash_book.php'?'active':''; ?>">
@@ -254,6 +276,7 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
 
         <?php elseif ($role === ROLE_MANAGER): ?>
             <!-- MANAGER MENU -->
+            <li class="nav-item sidebar-section-title">ম্যানেজার কন্ট্রোল</li>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/manager/dashboard.php" class="nav-link <?php echo $currentScript==='dashboard.php'?'active':''; ?>">
                     <i class="fas fa-tachometer-alt"></i> <span>ড্যাশবোর্ড</span>
@@ -271,6 +294,8 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                     <i class="fas fa-hand-holding-medical"></i> <span>ব্লাড ডোনার ডিরেক্টরি</span>
                 </a>
             </li>
+
+            <li class="nav-item sidebar-section-title mt-2">দৈনিক কাজ</li>
             <?php if (AuthHelper::hasPermission($userId, $houseId, 'meal_view')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/manager/meals.php" class="nav-link <?php echo $currentScript==='meals.php'?'active':''; ?>">
@@ -299,6 +324,8 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                 </a>
             </li>
             <?php endif; ?>
+
+            <li class="nav-item sidebar-section-title mt-2">হিসাব & ইতিহাস</li>
             <?php if (AuthHelper::hasPermission($userId, $houseId, 'accounting_view')): ?>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/manager/accounting.php" class="nav-link <?php echo $currentScript==='accounting.php'?'active':''; ?>">
@@ -321,6 +348,7 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
 
         <?php elseif ($role === ROLE_MEMBER): ?>
             <!-- NORMAL MEMBER MENU -->
+            <li class="nav-item sidebar-section-title">সদস্য নেভিগেশন</li>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/member/dashboard.php" class="nav-link <?php echo $currentScript==='dashboard.php'?'active':''; ?>">
                     <i class="fas fa-home"></i> <span>আমার ড্যাশবোর্ড</span>
@@ -331,6 +359,8 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                     <i class="fas fa-user-circle"></i> <span>আমার প্রোফাইল</span>
                 </a>
             </li>
+
+            <li class="nav-item sidebar-section-title mt-2">আমার হিসাব-নিকাশ</li>
             <li class="nav-item">
                 <a href="<?php echo BASE_URL; ?>/member/meals.php" class="nav-link <?php echo $currentScript==='meals.php'?'active':''; ?>">
                     <i class="fas fa-utensils"></i> <span>আমার মিল হিসাব</span>

@@ -68,16 +68,16 @@ html, body {
 }
 
 #sidebar .sidebar-header {
-    padding: 20px 22px;
+    padding: 18px 20px;
     background: #0f172a;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     flex-shrink: 0;
 }
 
 #sidebar .sidebar-brand {
-    font-size: 1.25rem;
+    font-size: 1.15rem;
     font-weight: 700;
-    color: #38bdf8;
+    color: #ffffff;
     text-decoration: none;
     display: flex;
     align-items: center;
@@ -88,14 +88,38 @@ html, body {
     text-overflow: ellipsis;
 }
 
+#sidebar .brand-logo-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--primary-gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
 #sidebar .nav {
-    padding: 16px 12px;
+    padding: 14px 12px;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     flex: 1 1 auto;
     display: flex !important;
     flex-direction: column !important;
     flex-wrap: nowrap !important;
+}
+
+#sidebar .sidebar-section-title {
+    padding: 12px 14px 6px 14px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-top: 4px;
 }
 
 #sidebar .nav-item {
@@ -124,7 +148,7 @@ html, body {
 #sidebar .nav-link:hover {
     color: #ffffff;
     background: rgba(255, 255, 255, 0.09);
-    transform: translateX(2px);
+    transform: translateX(3px);
 }
 
 #sidebar .nav-link.active {
@@ -482,7 +506,7 @@ html, body {
         transform: translateX(0);
     }
     .sidebar-overlay.show {
-        display: block;
+        display.block;
     }
     #content {
         margin-left: 0 !important;
