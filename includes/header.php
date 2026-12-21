@@ -16,6 +16,7 @@ $pageTitle = $pageTitle ?? 'স্মার্ট হাউস & মেস ম�
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="a3daea7f5d0ff5c3f98df770cc6cee28e02d0be4" content="a3daea7f5d0ff5c3f98df770cc6cee28e02d0be4" />
     <title><?php echo Security::sanitize($pageTitle); ?> - স্মার্ট মেস সিস্টেম</title>
 
     <!-- CSS Assets -->
