@@ -234,6 +234,9 @@ function togglePasswordVisibility() {
         icon.classList.add('fa-eye');
     }
 }
+if (window.AndroidAdBridge && typeof window.AndroidAdBridge.setUserContext === 'function') {
+    window.AndroidAdBridge.setUserContext(0, false);
+}
 </script>
 </body>
 </html>
