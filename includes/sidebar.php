@@ -43,6 +43,11 @@ $currentScript = basename($_SERVER['SCRIPT_NAME']);
                     <i class="fas fa-crown"></i> <span>সাবস্ক্রিপশন & বিলিং</span>
                 </a>
             </li>
+            <li class="nav-item">
+                <a href="<?php echo BASE_URL; ?>/admin/ad_settings.php" class="nav-link <?php echo $currentScript==='ad_settings.php'?'active':''; ?>">
+                    <i class="fas fa-ad"></i> <span>অ্যাড সেটিংস (Ads)</span>
+                </a>
+            </li>
 
             <li class="nav-item sidebar-section-title mt-2">ব্যবহারকারী & পারমিশন</li>
             <li class="nav-item">
