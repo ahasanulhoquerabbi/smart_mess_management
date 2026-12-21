@@ -203,7 +203,7 @@ body.dark-mode .sm-ad-footer {
         'videoUrl'        => $__adVideoUrl,
         'clickUrl'        => $__adClickUrl,
         'bridgeFn'        => $__adBridgeFn,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG); ?>;
 
     const overlay = document.getElementById('smartMessAdOverlay');
     const contentSlot = document.getElementById('smAdContentSlot');
@@ -223,23 +223,44 @@ body.dark-mode .sm-ad-footer {
 
     function injectHtmlWithScripts(container, html) {
         container.innerHTML = '';
+
+        // Run third-party ad network <script> tags (e.g., Adsterra atOptions/invoke.js, Monetag)
+        // inside an isolated srcdoc iframe so document.write() works without wiping the dashboard.
+        if (/<script[\s>]/i.test(html)) {
+            const iframe = document.createElement('iframe');
+            iframe.style.width = '100%';
+            iframe.style.minHeight = '270px';
+            iframe.style.height = '290px';
+            iframe.style.maxHeight = '420px';
+            iframe.style.border = '0';
+            iframe.style.borderRadius = '12px';
+            iframe.style.background = 'transparent';
+            iframe.setAttribute('scrolling', 'auto');
+            iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms');
+
+            iframe.srcdoc = '<!DOCTYPE html><html><head><meta charset="UTF-8">'
+                + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                + '<base target="_blank">'
+                + '<style>html,body{margin:0;padding:0;width:100%;min-height:250px;display:flex;align-items:center;justify-content:center;background:transparent;overflow-x:hidden;font-family:sans-serif;}iframe,img{max-width:100%;}</style>'
+                + '</head><body>' + html + '</body></html>';
+
+            iframe.addEventListener('load', function () {
+                try {
+                    const doc = iframe.contentDocument || iframe.contentWindow.document;
+                    if (doc && doc.body) {
+                        const h = Math.max(270, Math.min(420, doc.body.scrollHeight + 16));
+                        iframe.style.height = h + 'px';
+                    }
+                } catch (e) {}
+            });
+
+            container.appendChild(iframe);
+            return;
+        }
+
         const tpl = document.createElement('template');
         tpl.innerHTML = html;
-        const fragment = tpl.content.cloneNode(true);
-        const scripts = Array.from(fragment.querySelectorAll('script'));
-
-        scripts.forEach(function (oldScript) {
-            const newScript = document.createElement('script');
-            Array.from(oldScript.attributes).forEach(function (attr) {
-                newScript.setAttribute(attr.name, attr.value);
-            });
-            if (oldScript.textContent) {
-                newScript.textContent = oldScript.textContent;
-            }
-            oldScript.parentNode.replaceChild(newScript, oldScript);
-        });
-
-        container.appendChild(fragment);
+        container.appendChild(tpl.content.cloneNode(true));
     }
 
     function escapeUrl(url) {
