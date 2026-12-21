@@ -222,33 +222,34 @@ body.dark-mode .sm-ad-footer {
     let isOpen = false;
     let isPreviewRun = false;
 
-    function injectHtmlWithScripts(container, html) {
+    // Listen for dynamic height updates from same-origin ad_frame.php
+    window.addEventListener('message', function (event) {
+        if (event.origin !== window.location.origin) return;
+        if (!event.data || event.data.type !== 'smartMessAdHeight') return;
+        const iframe = contentSlot.querySelector('iframe[data-sm-ad-frame="1"]');
+        if (iframe && typeof event.data.height === 'number') {
+            iframe.style.height = Math.max(260, Math.min(520, event.data.height)) + 'px';
+        }
+    });
+
+    function injectHtmlWithScripts(container, html, isPreview) {
         container.innerHTML = '';
 
-        // Load third-party ad network <script> tags (e.g., Adsterra atOptions/invoke.js, Monetag)
-        // via same-origin ad_frame.php so real domain/referrer checks and document.write() work natively.
+        // Load third-party ad network <script> tags (e.g., Adsterra Native Banner / atOptions/invoke.js, Monetag)
+        // via same-origin ad_frame.php so real domain/referrer checks, document.write(), and fallback work natively.
         if (/<script[\s>]/i.test(html)) {
             const iframe = document.createElement('iframe');
-            iframe.src = adConfig.adFrameUrl + '?t=' + Date.now();
+            iframe.setAttribute('data-sm-ad-frame', '1');
+            iframe.src = adConfig.adFrameUrl + '?t=' + Date.now() + (isPreview ? '&preview=1' : '');
             iframe.style.width = '100%';
-            iframe.style.minHeight = '270px';
+            iframe.style.minHeight = '260px';
             iframe.style.height = '310px';
-            iframe.style.maxHeight = '440px';
+            iframe.style.maxHeight = '520px';
             iframe.style.border = '0';
             iframe.style.borderRadius = '12px';
             iframe.style.background = 'transparent';
             iframe.setAttribute('scrolling', 'auto');
             iframe.setAttribute('loading', 'eager');
-
-            iframe.addEventListener('load', function () {
-                try {
-                    const doc = iframe.contentDocument || iframe.contentWindow.document;
-                    if (doc && doc.body) {
-                        const h = Math.max(270, Math.min(440, doc.body.scrollHeight + 16));
-                        iframe.style.height = h + 'px';
-                    }
-                } catch (e) {}
-            });
 
             container.appendChild(iframe);
             return;
@@ -316,7 +317,7 @@ body.dark-mode .sm-ad-footer {
 
         // Default: custom_html or fallback for webview_admob inside regular browser
         if (adConfig.code && adConfig.code.trim() !== '') {
-            injectHtmlWithScripts(contentSlot, adConfig.code);
+            injectHtmlWithScripts(contentSlot, adConfig.code, isPreviewRun);
         } else {
             contentSlot.innerHTML = '<div class="p-4 text-muted"><i class="fas fa-ad fa-2x mb-2 d-block"></i>কোনো অ্যাড কোড সেট করা হয়নি।</div>';
         }

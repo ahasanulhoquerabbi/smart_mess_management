@@ -23,7 +23,36 @@ class AdHelper {
         'ad_duration_seconds',
         'ad_target_roles',
         'ad_webview_bridge_fn',
+        'ad_fallback_enabled',
+        'ad_fallback_image_url',
+        'ad_fallback_click_url',
+        'ad_fallback_html',
     ];
+
+    /**
+     * Self-hosted fallback banner HTML (never blocked by AdGuard DNS / AdBlockers).
+     * Shown automatically only if the third-party ad network script fails to load or is blocked.
+     */
+    public static function getDefaultFallbackAdHtml(): string {
+        return <<<'HTML'
+<div style="background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 60%, #0ea5e9 100%); color: #fff; border-radius: 16px; padding: 28px 22px; text-align: center; font-family: 'Segoe UI', system-ui, sans-serif; box-shadow: 0 12px 30px rgba(15,23,42,0.22);">
+    <div style="display:inline-block; background:rgba(255,255,255,0.18); color:#fde68a; font-size:11px; font-weight:700; letter-spacing:0.6px; padding:4px 12px; border-radius:999px; margin-bottom:14px;">
+        SMART MESS PRO
+    </div>
+    <h3 style="margin:0 0 10px; font-size:21px; font-weight:800; line-height:1.35;">
+        বিজ্ঞাপন ছাড়াই মেস পরিচালনা করতে চান?
+    </h3>
+    <p style="margin:0 auto 18px; max-width:390px; font-size:14px; color:rgba(255,255,255,0.9); line-height:1.6;">
+        সকল মেম্বার, মিল, বাজার খরচ ও মাসিক হিসাব ঝামেলামুক্ত ও <strong>১০০% অ্যাড-ফ্রি</strong> ব্যবহার করতে আপনার হাউসের মাসিক সাবস্ক্রিপশন চালু করুন।
+    </p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; font-size:12px;">
+        <span style="background:rgba(255,255,255,0.16); padding:6px 12px; border-radius:999px;">&#10003; অটো মিল রেট হিসাব</span>
+        <span style="background:rgba(255,255,255,0.16); padding:6px 12px; border-radius:999px;">&#10003; লাইভ রিপোর্ট & PDF</span>
+        <span style="background:rgba(255,255,255,0.16); padding:6px 12px; border-radius:999px;">&#10003; ১০০% অ্যাড-ফ্রি প্যানেল</span>
+    </div>
+</div>
+HTML;
+    }
 
     /**
      * Default demo sponsored banner HTML so ads are immediately visible
@@ -64,6 +93,10 @@ HTML;
             'ad_duration_seconds'  => '30',  // 30 seconds
             'ad_target_roles'      => ROLE_HOUSE_ADMIN . ',' . ROLE_MANAGER . ',' . ROLE_MEMBER,
             'ad_webview_bridge_fn' => 'showRewardedAd',
+            'ad_fallback_enabled'  => '1',
+            'ad_fallback_image_url'=> '',
+            'ad_fallback_click_url'=> '',
+            'ad_fallback_html'     => self::getDefaultFallbackAdHtml(),
         ];
     }
 
@@ -127,8 +160,12 @@ HTML;
             'ad_click_url'         => trim((string)($data['ad_click_url'] ?? '')),
             'ad_interval_minutes'  => (string)max(1, min(1440, (int)($data['ad_interval_minutes'] ?? 120))),
             'ad_duration_seconds'  => (string)max(5, min(300, (int)($data['ad_duration_seconds'] ?? 30))),
-            'ad_target_roles'      => $targetRolesStr,
-            'ad_webview_bridge_fn' => preg_replace('/[^a-zA-Z0-9_]/', '', (string)($data['ad_webview_bridge_fn'] ?? 'showRewardedAd')) ?: 'showRewardedAd',
+            'ad_target_roles'       => $targetRolesStr,
+            'ad_webview_bridge_fn'  => preg_replace('/[^a-zA-Z0-9_]/', '', (string)($data['ad_webview_bridge_fn'] ?? 'showRewardedAd')) ?: 'showRewardedAd',
+            'ad_fallback_enabled'   => !empty($data['ad_fallback_enabled']) ? '1' : '0',
+            'ad_fallback_image_url' => trim((string)($data['ad_fallback_image_url'] ?? '')),
+            'ad_fallback_click_url' => trim((string)($data['ad_fallback_click_url'] ?? '')),
+            'ad_fallback_html'      => (string)($data['ad_fallback_html'] ?? ''),
         ];
 
         $selectStmt = $db->prepare("SELECT id FROM settings WHERE house_id IS NULL AND setting_key = :k ORDER BY id DESC LIMIT 1");

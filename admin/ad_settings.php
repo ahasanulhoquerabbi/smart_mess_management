@@ -34,8 +34,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 'ad_click_url'         => $_POST['ad_click_url'] ?? '',
                 'ad_interval_minutes'  => $_POST['ad_interval_minutes'] ?? 120,
                 'ad_duration_seconds'  => $_POST['ad_duration_seconds'] ?? 30,
-                'ad_target_roles'      => $_POST['ad_target_roles'] ?? [],
-                'ad_webview_bridge_fn' => $_POST['ad_webview_bridge_fn'] ?? 'showRewardedAd',
+                'ad_target_roles'       => $_POST['ad_target_roles'] ?? [],
+                'ad_webview_bridge_fn'  => $_POST['ad_webview_bridge_fn'] ?? 'showRewardedAd',
+                'ad_fallback_enabled'   => isset($_POST['ad_fallback_enabled']) ? 1 : 0,
+                'ad_fallback_image_url' => $_POST['ad_fallback_image_url'] ?? '',
+                'ad_fallback_click_url' => $_POST['ad_fallback_click_url'] ?? '',
+                'ad_fallback_html'      => $_POST['ad_fallback_html'] ?? '',
             ]);
 
             ActivityLogger::log('update_ad_settings', 'settings', null, [
@@ -237,6 +241,31 @@ require_once ROOT_PATH . '/includes/sidebar.php';
                                 <label class="form-label fw-semibold small">Android WebView Bridge Function Name</label>
                                 <input type="text" name="ad_webview_bridge_fn" class="form-control" value="<?php echo Security::sanitize($settings['ad_webview_bridge_fn']); ?>">
                                 <div class="form-text">Android অ্যাপে <code>window.Android.<?php echo Security::sanitize($settings['ad_webview_bridge_fn']); ?>()</code> কল করবে। সাধারণ ব্রাউজারে উপরের HTML কোড ফলব্যাক হিসেবে দেখাবে।</div>
+                            </div>
+
+                            <hr class="my-4">
+                            <div class="p-3 bg-light rounded-3 border mb-3">
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="adFallbackSwitch" name="ad_fallback_enabled" value="1" <?php echo ($settings['ad_fallback_enabled'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                                    <label class="form-check-label fw-bold" for="adFallbackSwitch">
+                                        ফলব্যাক ব্যানার চালু রাখুন (AdBlocker / AdGuard DNS ব্লক করলে)
+                                    </label>
+                                </div>
+                                <p class="small text-muted mb-3">যদি কোনো ইউজারের Wi-Fi বা ব্রাউজার (যেমন AdGuard DNS / uBlock) Adsterra ডোমেইন ব্লক করে, তাহলে এরর না দেখিয়ে এই নিজস্ব ব্যানারটি <strong>যেকোনো জায়গা থেকে ১০০% সময়</strong> দেখাবে।</p>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small">Fallback Image URL (ঐচ্ছিক)</label>
+                                        <input type="url" name="ad_fallback_image_url" class="form-control form-control-sm" placeholder="https://example.com/my-sponsor.jpg" value="<?php echo Security::sanitize($settings['ad_fallback_image_url'] ?? ''); ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small">Fallback Click Link URL (ঐচ্ছিক)</label>
+                                        <input type="url" name="ad_fallback_click_url" class="form-control form-control-sm" placeholder="https://example.com/offer" value="<?php echo Security::sanitize($settings['ad_fallback_click_url'] ?? ''); ?>">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="form-label fw-semibold small">Fallback HTML (Image URL খালি থাকলে এটি দেখাবে)</label>
+                                    <textarea name="ad_fallback_html" class="form-control form-control-sm font-monospace" rows="4"><?php echo htmlspecialchars($settings['ad_fallback_html'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+                                </div>
                             </div>
 
                             <div class="d-flex flex-wrap gap-2 pt-2">
