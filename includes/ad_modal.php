@@ -194,6 +194,7 @@ body.dark-mode .sm-ad-footer {
     const adConfig = <?php echo json_encode([
         'enabled'         => $__adShouldAutoShow,
         'forcePreview'    => $__adForcePreview,
+        'adFrameUrl'      => BASE_URL . '/ad_frame.php',
         'storageKey'      => 'smart_mess_last_ad_ts_' . $__adUserId . '_' . $__adRoleId,
         'intervalMs'      => $__adIntervalMinutes * 60 * 1000,
         'durationSeconds' => $__adDurationSeconds,
@@ -224,31 +225,26 @@ body.dark-mode .sm-ad-footer {
     function injectHtmlWithScripts(container, html) {
         container.innerHTML = '';
 
-        // Run third-party ad network <script> tags (e.g., Adsterra atOptions/invoke.js, Monetag)
-        // inside an isolated srcdoc iframe so document.write() works without wiping the dashboard.
+        // Load third-party ad network <script> tags (e.g., Adsterra atOptions/invoke.js, Monetag)
+        // via same-origin ad_frame.php so real domain/referrer checks and document.write() work natively.
         if (/<script[\s>]/i.test(html)) {
             const iframe = document.createElement('iframe');
+            iframe.src = adConfig.adFrameUrl + '?t=' + Date.now();
             iframe.style.width = '100%';
             iframe.style.minHeight = '270px';
-            iframe.style.height = '290px';
-            iframe.style.maxHeight = '420px';
+            iframe.style.height = '310px';
+            iframe.style.maxHeight = '440px';
             iframe.style.border = '0';
             iframe.style.borderRadius = '12px';
             iframe.style.background = 'transparent';
             iframe.setAttribute('scrolling', 'auto');
-            iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms');
-
-            iframe.srcdoc = '<!DOCTYPE html><html><head><meta charset="UTF-8">'
-                + '<meta name="viewport" content="width=device-width,initial-scale=1">'
-                + '<base target="_blank">'
-                + '<style>html,body{margin:0;padding:0;width:100%;min-height:250px;display:flex;align-items:center;justify-content:center;background:transparent;overflow-x:hidden;font-family:sans-serif;}iframe,img{max-width:100%;}</style>'
-                + '</head><body>' + html + '</body></html>';
+            iframe.setAttribute('loading', 'eager');
 
             iframe.addEventListener('load', function () {
                 try {
                     const doc = iframe.contentDocument || iframe.contentWindow.document;
                     if (doc && doc.body) {
-                        const h = Math.max(270, Math.min(420, doc.body.scrollHeight + 16));
+                        const h = Math.max(270, Math.min(440, doc.body.scrollHeight + 16));
                         iframe.style.height = h + 'px';
                     }
                 } catch (e) {}
